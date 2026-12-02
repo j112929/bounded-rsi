@@ -1,0 +1,10 @@
+version: '1'
+allowed_changes: [prompt, retrieval_k, strategy, workflow]
+max_candidates: 10
+max_holdout_evaluations: 10
+max_task_chars: 16000
+min_evaluation_samples: 40
+min_improvement: 0.01
+max_cost: 1.0
+l3_enabled: false
+l4_mutable: false

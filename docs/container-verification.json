@@ -1,0 +1,16 @@
+{
+  "sqlite": {
+    "container_demo": "passed",
+    "audit_valid": true,
+    "rollback_verified": true,
+    "baseline_score": 0.5,
+    "candidate_score": 1.0
+  },
+  "postgresql": {
+    "container_demo": "passed",
+    "audit_valid": true,
+    "rollback_verified": true,
+    "baseline_score": 0.5,
+    "candidate_score": 1.0
+  }
+}

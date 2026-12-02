@@ -1,0 +1,31 @@
+services:
+  api:
+    build: .
+    ports: ["3000:3000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://rsi:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/rsi
+      RSI_POLICY_PATH: /app/policies/constitutional_rules.yaml
+    volumes:
+      - ./policies:/app/policies:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rsi
+      POSTGRES_DB: rsi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rsi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  database:

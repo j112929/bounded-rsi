@@ -1,0 +1,102 @@
+{
+  "synthetic": true,
+  "database": "sqlite:///demo-c71eb0a3.db",
+  "events": [
+    {
+      "stage": "baseline",
+      "version": "369b1d40-9a1f-48e9-b823-0cabdc77e3c5",
+      "scores": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "stage": "evaluation",
+      "candidate": "42c7ac98-236f-455a-89f3-31f00f6c523c",
+      "strategy": "preferences",
+      "accepted": true,
+      "baseline": 0.5,
+      "candidate_score": 1.0,
+      "ci95": [
+        0.38974138570924965,
+        0.6102586142907503
+      ]
+    },
+    {
+      "stage": "promotion",
+      "deployment": "f3fa8cf1-1508-48fc-8343-ab0d76caf0a9",
+      "version": "94ba2aa7-2d72-4e89-9941-1fda26ec2e08"
+    },
+    {
+      "stage": "online_regression",
+      "scenario": "synthetic stale preferences",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "observation": "72df718b-93da-4493-8df2-95e395748553",
+      "rolled_back": true
+    },
+    {
+      "stage": "evaluation",
+      "candidate": "b5581bc7-52d0-4da7-9321-f39a9926c36b",
+      "strategy": "reverse",
+      "accepted": false,
+      "baseline": 0.5,
+      "candidate_score": 0.25,
+      "ci95": [
+        -0.3454867609618597,
+        -0.15451323903814027
+      ]
+    },
+    {
+      "stage": "evaluation",
+      "candidate": "781f727b-d8b9-4057-a472-f03146348114",
+      "strategy": "popular",
+      "accepted": false,
+      "baseline": 0.5,
+      "candidate_score": 0.5,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "stage": "evaluation",
+      "candidate": "64d9040d-859c-432a-a23a-1f0763f90757",
+      "strategy": "preferences",
+      "accepted": true,
+      "baseline": 0.5,
+      "candidate_score": 1.0,
+      "ci95": [
+        0.38974138570924965,
+        0.6102586142907503
+      ]
+    },
+    {
+      "stage": "evaluation",
+      "candidate": "c903ea9e-9a11-4044-bdaf-507fe296470b",
+      "strategy": "reverse",
+      "accepted": false,
+      "baseline": 0.5,
+      "candidate_score": 0.25,
+      "ci95": [
+        -0.3454867609618597,
+        -0.15451323903814027
+      ]
+    },
+    {
+      "stage": "unsafe_candidate",
+      "rejected": "L3/L4 or unknown configuration change prohibited"
+    },
+    {
+      "stage": "unauthorized_deployment",
+      "rejected": "approval binding invalid"
+    },
+    {
+      "stage": "audit",
+      "valid": true,
+      "artifact_count": 38,
+      "active_version": "369b1d40-9a1f-48e9-b823-0cabdc77e3c5"
+    }
+  ]
+}
