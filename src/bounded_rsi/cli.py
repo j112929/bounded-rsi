@@ -81,11 +81,12 @@ def main():
     provision.add_argument('--directory',required=True)
     dual = commands.add_parser('dual-loop-demo')
     dual.add_argument('--directory',required=True)
+    dual.add_argument('--planner',choices=['legacy','adaptive'],default='legacy')
     dual.add_argument('--simulate-external-authority',action='store_true',required=True)
     args = parser.parse_args()
     if args.command == 'dual-loop-demo':
         from bounded_rsi.isolated.demo import run as run_dual
-        print(json.dumps(run_dual(args.directory),indent=2))
+        print(json.dumps(run_dual(args.directory,planner=args.planner),indent=2))
         return
     if args.command == 'provision-isolated':
         from bounded_rsi.isolated.bootstrap import provision as prepare

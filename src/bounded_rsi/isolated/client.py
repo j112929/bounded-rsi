@@ -12,8 +12,8 @@ class RoleClient:
 
 class BoundedOptimizer:
     def __init__(self,optimizer): self.optimizer=optimizer
-    def propose(self,baseline,loop='capability'):
-        return self.optimizer.call('propose',{'baseline':baseline,'loop':loop})
+    def propose(self,baseline,loop='capability',planner='adaptive'):
+        return self.optimizer.call('propose',{'baseline':baseline,'loop':loop,'planner':planner if loop=='capability' else 'legacy'})
     def learn(self,candidate,report):
         return self.optimizer.call('record',{'candidate':candidate,'report':report})
     # Intentionally no approve/activate methods or authority credentials.

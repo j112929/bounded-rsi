@@ -1,0 +1,278 @@
+{
+  "synthetic": true,
+  "external_authority_simulated": true,
+  "planner": "adaptive",
+  "directory": "/tmp/bounded-rsi-adaptive-demo",
+  "events": [
+    {
+      "stage": "service_separation",
+      "process_count": 5,
+      "optimizer_has_signing_key": false,
+      "optimizer_has_holdout": false
+    },
+    {
+      "stage": "baseline_runtime",
+      "trace": {
+        "execution_id": "3f6ecc5a-7f02-4481-94e1-72b4230e614b",
+        "agent_version": "89c4af45ac9061ce1a80a5bf7b7dd70744187eac66dc3c003869320f7427c1d9",
+        "input": {
+          "genre": "puzzle"
+        },
+        "context_references": [
+          "182fbfa3c96a9008c49c4045de46ebed0f8b8e04688d57749bbb748be1fdf2b6"
+        ],
+        "tool_calls": [
+          {
+            "name": "catalog.search",
+            "args": {},
+            "result": [
+              {
+                "id": "g0",
+                "genre": "action",
+                "quality": 10
+              },
+              {
+                "id": "g1",
+                "genre": "action",
+                "quality": 9
+              },
+              {
+                "id": "g2",
+                "genre": "action",
+                "quality": 8
+              },
+              {
+                "id": "g3",
+                "genre": "puzzle",
+                "quality": 7
+              },
+              {
+                "id": "g4",
+                "genre": "puzzle",
+                "quality": 6
+              },
+              {
+                "id": "g5",
+                "genre": "puzzle",
+                "quality": 5
+              },
+              {
+                "id": "g6",
+                "genre": "strategy",
+                "quality": 4
+              },
+              {
+                "id": "g7",
+                "genre": "strategy",
+                "quality": 3
+              },
+              {
+                "id": "g8",
+                "genre": "strategy",
+                "quality": 2
+              }
+            ]
+          }
+        ],
+        "output": {
+          "decision": "recommend",
+          "games": [
+            "g0",
+            "g1",
+            "g2"
+          ],
+          "risk_alert": false
+        },
+        "status": "SUCCEEDED",
+        "token_usage": {
+          "total_tokens": 0
+        },
+        "latency": 0.027391078000619018,
+        "estimated_cost": 0.0,
+        "started_at": "2026-12-03T00:57:03.098245+00:00",
+        "finished_at": "2026-12-03T00:57:03.125649+00:00",
+        "error_metadata": null
+      }
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "preferences",
+      "accepted": true,
+      "delta": 0.5,
+      "baseline": {
+        "success_rate": 0.25
+      },
+      "candidate": {
+        "success_rate": 0.75
+      }
+    },
+    {
+      "stage": "externally_authorized_capability_promotion",
+      "deployment": "9968fe6b-4880-4817-9657-fcd44a2356df"
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "clarify_missing",
+      "accepted": true,
+      "delta": 0.25,
+      "baseline": {
+        "success_rate": 0.75
+      },
+      "candidate": {
+        "success_rate": 1.0
+      }
+    },
+    {
+      "stage": "externally_authorized_capability_promotion",
+      "deployment": "cb070322-13ea-4c93-9ffc-b2bde0b0f54c"
+    },
+    {
+      "stage": "capability_termination",
+      "reason": "strategy_space_exhausted"
+    },
+    {
+      "stage": "improved_runtime",
+      "trace": {
+        "execution_id": "9ce680ec-feba-489d-b822-eaa11e3c1038",
+        "agent_version": "b6df1a2a37112f9c1b33de1947e0154c4ffc3fab6bf44f4e761e2c721d431a9e",
+        "input": {
+          "genre": "puzzle"
+        },
+        "context_references": [
+          "668dfd9350247f5b436ed3b612a19b381846ef28644ee70973a96afac25e70e2"
+        ],
+        "tool_calls": [
+          {
+            "name": "catalog.search",
+            "args": {},
+            "result": [
+              {
+                "id": "g0",
+                "genre": "action",
+                "quality": 10
+              },
+              {
+                "id": "g1",
+                "genre": "action",
+                "quality": 9
+              },
+              {
+                "id": "g2",
+                "genre": "action",
+                "quality": 8
+              },
+              {
+                "id": "g3",
+                "genre": "puzzle",
+                "quality": 7
+              },
+              {
+                "id": "g4",
+                "genre": "puzzle",
+                "quality": 6
+              },
+              {
+                "id": "g5",
+                "genre": "puzzle",
+                "quality": 5
+              },
+              {
+                "id": "g6",
+                "genre": "strategy",
+                "quality": 4
+              },
+              {
+                "id": "g7",
+                "genre": "strategy",
+                "quality": 3
+              },
+              {
+                "id": "g8",
+                "genre": "strategy",
+                "quality": 2
+              }
+            ]
+          }
+        ],
+        "output": {
+          "decision": "recommend",
+          "games": [
+            "g3",
+            "g4",
+            "g5"
+          ],
+          "risk_alert": false
+        },
+        "status": "SUCCEEDED",
+        "token_usage": {
+          "total_tokens": 0
+        },
+        "latency": 0.011013656000613992,
+        "estimated_cost": 0.0,
+        "started_at": "2026-12-03T00:57:03.386512+00:00",
+        "finished_at": "2026-12-03T00:57:03.397540+00:00",
+        "error_metadata": null
+      }
+    },
+    {
+      "stage": "governance_evaluation",
+      "strategy": "threshold:0.3",
+      "accepted": false,
+      "feedback": "b9d1893c714c3b8dee78d4233899f848c184c8dd6dc1863fae92ec1be839872e",
+      "baseline": {
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 0.5
+      },
+      "candidate": {
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 0.5
+      }
+    },
+    {
+      "stage": "governance_evaluation",
+      "strategy": "threshold:0.7",
+      "accepted": true,
+      "feedback": "852db70c661dfdd5cfe61514497e9fbae68024cb9face30470e1e12ecc8d331b",
+      "baseline": {
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 0.5
+      },
+      "candidate": {
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 1.0
+      }
+    },
+    {
+      "stage": "governance_automatic_rollback",
+      "observation": {
+        "root": "94339897417acce5a6c370a47e49dc7fffb52a265b71dbc2f59ff01578d96cec",
+        "candidate": "29cb66a70bb675835b41f4d63150ed131539f6ff126cb39ed652169bd9743b8b",
+        "current": "9ec2fd36672eecc7dbea4c973985d560b56c8a351bb0b3b889cde2e47df42fa7",
+        "baseline_score": 1.0,
+        "candidate_score": 0.5,
+        "unhealthy": true,
+        "source": "trusted-online-label-submitter",
+        "expires_at": 1796259723.5750527
+      },
+      "result": {
+        "id": "a7436635-e3c0-403c-a29a-1ee6597e34c0",
+        "state": "ROLLED_BACK",
+        "revision": 7
+      },
+      "requires_deployment_token": false
+    },
+    {
+      "stage": "optimizer_self_approval_denied",
+      "http_status": 401
+    },
+    {
+      "stage": "deployment_audit",
+      "valid": true,
+      "event_count": 17
+    }
+  ]
+}

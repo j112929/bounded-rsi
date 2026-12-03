@@ -109,13 +109,15 @@ class Service:
         self.repo.write(db,key,True)
         event={'candidate':identifier,'report':sha(report),'loop':candidate['loop'],'strategy':candidate['strategy'],
             'improvement':result['improvement'] if result['accepted'] else 0.0,
+            'baseline_config':sha(candidate['baseline']['payload'][candidate['loop']]),
+            'baseline_configuration':candidate['baseline']['payload'][candidate['loop']],
             'measured_delta':result['improvement'],'accepted':result['accepted'],'timestamp':time.time()}
         self.repo.put(db,'report',report)
         self.repo.put(db,'history',event)
         return event
 
     def do_propose(self,db,body):
-        if set(body)-{'baseline','loop','strategy','depth'}: raise ValueError('unknown proposal field')
+        if set(body)-{'baseline','loop','strategy','depth','planner'}: raise ValueError('unknown proposal field')
         baseline=self.root.unwrap(body['baseline'],'deployer','snapshot-v1')
         if baseline['paused'] or baseline.get('canary') or self.repo.read(db,'paused',False): raise PermissionError('system paused')
         loop=body['loop']
@@ -128,24 +130,34 @@ class Service:
             maximum_budget=hard['max_evaluations'],minimum_improvement=hard['min_improvement'],patience=3)).reason(
                 [r['improvement'] for r in history],spent=len(proposals),depth=body.get('depth',0))
         if reason: return {'terminated':reason}
+        planner=body.get('planner','legacy')
+        if planner not in {'legacy','adaptive'}: raise ValueError('unknown planner')
+        adaptive=None
+        if planner=='adaptive':
+            if loop!='capability' or 'strategy' in body:
+                raise ValueError('adaptive planner selects capability strategies itself')
+            from bounded_rsi.improvement.adaptive import AdaptivePlanner
+            adaptive=AdaptivePlanner().select(baseline['capability'],self.repo.objects(db,'feedback'),history,proposals)
+            if 'strategy' not in adaptive: return adaptive
         strategies=['popular','reverse','preferences','clarify_missing'] if loop=='capability' else ['threshold:0.3','threshold:0.7','threshold:0.95']
         def quality(strategy):
             outcomes=[r['measured_delta'] for r in history if r['strategy']==strategy]
             return mean(outcomes) if outcomes else 0
         tried={r['strategy'] for r in proposals}
         # Explore each fixed declarative strategy, then exploit independently measured results.
-        selected=body.get('strategy') or next((x for x in strategies if x not in tried),max(strategies,key=quality))
-        if selected not in strategies: raise PermissionError('strategy outside bounded search space')
+        selected=adaptive['strategy'] if adaptive else body.get('strategy') or next((x for x in strategies if x not in tried),max(strategies,key=quality))
+        if not adaptive and selected not in strategies: raise PermissionError('strategy outside bounded search space')
         configuration=({**baseline['capability'],**({'workflow':'clarify_missing'} if selected=='clarify_missing' else {'strategy':selected})} if loop=='capability' else
                        {'suspicion_threshold':float(selected.split(':')[1])})
+        if adaptive: configuration=adaptive['configuration']
         feedback=self.repo.objects(db,'feedback')
         candidate=Candidate(id=str(uuid.uuid4()),loop=loop,baseline=body['baseline'],configuration=configuration,
-            strategy=selected,feedback_refs=[sha(f) for f in feedback if f['loop']==loop][-50:],
-            hypothesis=('Preference-aware ranking improves relevance.' if loop=='capability' else
+            strategy=selected,feedback_refs=(adaptive['feedback_refs'] if adaptive else [sha(f) for f in feedback if f['loop']==loop][-50:]),
+            hypothesis=adaptive['hypothesis'] if adaptive else ('Preference-aware ranking improves relevance.' if loop=='capability' else
                         'Detector threshold improves accuracy without exceeding external false-negative limits.'),root=self.root.digest).model_dump()
         self.root.candidate(candidate)
         self.repo.put(db,'candidate',candidate)
-        return {'candidate':candidate,'selection':{'history_count':len(history),'scores':{x:quality(x) for x in strategies}}}
+        return {'candidate':candidate,'selection':{'history_count':len(history),'scores':{x:quality(x) for x in strategies},**(adaptive['selection'] if adaptive else {'planner':'legacy'})}}
 
     def protected_data(self):
         if self.dataset_path.read_bytes()!=self.dataset_bytes: raise PermissionError('protected holdout changed')

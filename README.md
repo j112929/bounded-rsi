@@ -6,6 +6,8 @@ Runnable local reference implementation for bounded agent improvement. Python 3.
 
 An opt-in five-service implementation now adds separate stores/tokens and a runtime with read-only routing, Ed25519 evaluation/approval/snapshot receipts, protected external holdouts, learned candidate selection with no-progress termination, and governance publication/regression rollback. The original local API remains compatible. See [isolated dual-loop guide](docs/ISOLATED_DUAL_LOOP.md) for deployment, measured demonstrations and exact boundaries.
 
+See [adaptive capability strategies](docs/CAPABILITY_STRATEGIES.md) for failure-driven candidate generation, contextual history, retrieval-size experiments and reduced holdout queries.
+
 ## Run
 
 ```bash

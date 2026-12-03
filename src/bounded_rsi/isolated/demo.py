@@ -2,10 +2,11 @@
 from pathlib import Path
 import httpx
 from .bootstrap import provision
+from bounded_rsi.evaluation import relevance
 from .local import LocalCluster
 
 
-def run(directory):
+def run(directory,planner='legacy'):
     provision(directory)
     cluster=LocalCluster(directory)
     events=[]
@@ -17,10 +18,10 @@ def run(directory):
         initial_trace=cluster.call('runtime','execute',{'genre':'puzzle'})
         events.append({'stage':'baseline_runtime','trace':initial_trace})
         cluster.call('optimizer','feedback',{'loop':'capability','baseline':baseline,'source':'simulator',
-            'confidence':1.0,'observed':{'execution_id':initial_trace['execution_id'],'failure':'preferences ignored and missing preferences not clarified'}})
+            'confidence':1.0,'observed':{'execution_id':initial_trace['execution_id'],'input':initial_trace['input'],'output':initial_trace['output'],'score':relevance(initial_trace['output'],initial_trace['input']),'failure':'preferences ignored and missing preferences not clarified'}})
         for _ in range(10):
             snapshot=cluster.snapshot()
-            proposal=cluster.call('optimizer','propose',{'loop':'capability','baseline':snapshot})
+            proposal=cluster.call('optimizer','propose',{'loop':'capability','baseline':snapshot,'planner':planner})
             if 'terminated' in proposal:
                 events.append({'stage':'capability_termination','reason':proposal['terminated']})
                 break
@@ -65,5 +66,5 @@ def run(directory):
         events.append({'stage':'optimizer_self_approval_denied','http_status':denial.status_code})
         audit=cluster.call('deployer','audit')
         events.append({'stage':'deployment_audit','valid':audit['valid'],'event_count':len(audit['events'])})
-        return {'synthetic':True,'external_authority_simulated':True,'directory':str(Path(directory).resolve()),'events':events}
+        return {'synthetic':True,'external_authority_simulated':True,'planner':planner,'directory':str(Path(directory).resolve()),'events':events}
     finally: cluster.close()

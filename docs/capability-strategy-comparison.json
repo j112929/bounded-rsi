@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "legacy": {
+    "best_success_rate": 1.0,
+    "evaluations_before_first_best": 4,
+    "total_capability_evaluations": 7
+  },
+  "adaptive": {
+    "best_success_rate": 1.0,
+    "evaluations_before_first_best": 2,
+    "total_capability_evaluations": 2
+  },
+  "limitations": [
+    "fixed deterministic reference population",
+    "not production or generalization evidence"
+  ]
+}
