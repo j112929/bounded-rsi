@@ -19,15 +19,18 @@ class ResourceEstimate(Typed):
 class PolicyContext(Typed):
     baseline_digest: str
     configuration: AgentConfig
-    category: Literal['ranking','clarification','retrieval','mixed','unknown']='unknown'
+    category: Literal['ranking','clarification','retrieval','mixed','unknown','harness']='unknown'
     gaps: dict[str,float]=Field(default_factory=dict,max_length=4)
     feedback_refs: tuple[str,...]=Field(default=(),max_length=50)
+    target: Literal['agent','harness']='agent'
+    harness: dict | None=None
     max_candidates: int = Field(default=2,ge=1,le=8)
     seed: int = Field(default=0,ge=0,le=2**31-1)
 
 class PolicyCandidate(Typed):
     parent_digest: str
     policy: PolicyRef
+    target: Literal['agent','harness']='agent'
     diff: dict = Field(max_length=4)
     hypothesis: str = Field(min_length=1,max_length=1000)
     estimate: ResourceEstimate=ResourceEstimate()

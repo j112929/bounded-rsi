@@ -14,16 +14,17 @@ from bounded_rsi.meta_learning import ConvergenceMonitor, Limits
 from .protocol import TrustRoot, Candidate, Parameters, sign, sha, public_key
 from .repository import Repository
 from .policy_service import PolicyServicesMixin
+from .harness_service import HarnessServicesMixin
 
 ACTIONS = {
-    'runtime': {'execute'},
-    'optimizer': {'feedback','propose','record','history','pause','policies','policy-statistics'},
+    'runtime': {'execute','harness-metrics','harness-traces'},
+    'optimizer': {'feedback','propose','record','history','pause','policies','policy-statistics','harness-metrics'},
     'evaluator': {'evaluate','observe','replay'},
     'authority': {'approve'},
-    'deployer': {'snapshot','activate','promote','rollback','regression-rollback','route','pause','audit'},
+    'deployer': {'snapshot','activate','promote','rollback','regression-rollback','route','pause','audit','harness-versions','harness-revoke','harness-metrics'},
 }
 
-class Service(PolicyServicesMixin):
+class Service(HarnessServicesMixin,PolicyServicesMixin):
     def __init__(self, role, root_path, root_digest, database, key_path=None, dataset_path=None, deployer_url=None):
         if role not in ACTIONS: raise ValueError('unknown service role')
         self.role, self.root = role, TrustRoot(root_path,root_digest)
@@ -60,6 +61,8 @@ class Service(PolicyServicesMixin):
                         'governance':self.root.rules['initial_governance'],'pending':None,'canary':None,'paused':False,'last_deployment':None}
                     if self.root.policy_configuration and self.root.policy_configuration.enabled:
                         state['meta']=self.root.policy_configuration.initial_router.model_dump(mode='json')
+                        if self.root.policy_configuration.harness_optimization.enabled:
+                            state['harness']=self.root.policy_configuration.harness_optimization.initial_graph
                     self.repo.write(db,'production',state)
                     self.repo.audit(db,role,'INITIALIZED',sha(state))
 
@@ -79,7 +82,7 @@ class Service(PolicyServicesMixin):
             return result
 
     def snapshot(self,state):
-        return sign(self.private,'snapshot-v1',{k:state[k] for k in ('revision','root','capability','governance','paused','canary')+ (('meta',) if 'meta' in state else ())})
+        return sign(self.private,'snapshot-v1',{k:state[k] for k in ('revision','root','capability','governance','paused','canary')+ tuple(k for k in ('meta','harness') if k in state)})
 
     def do_snapshot(self,db,body):
         state=self.repo.read(db,'production')
@@ -121,11 +124,11 @@ class Service(PolicyServicesMixin):
         return event
 
     def do_propose(self,db,body):
-        if set(body)-{'baseline','loop','strategy','depth','planner','diff'}: raise ValueError('unknown proposal field')
+        if set(body)-{'baseline','loop','strategy','depth','planner','diff','traces','operator'}: raise ValueError('unknown proposal field')
         baseline=self.root.unwrap(body['baseline'],'deployer','snapshot-v1')
         if baseline['paused'] or baseline.get('canary') or self.repo.read(db,'paused',False): raise PermissionError('system paused')
         loop=body['loop']
-        if loop not in {'capability','governance','meta'}: raise ValueError('unknown loop')
+        if loop not in {'capability','governance','meta','harness'}: raise ValueError('unknown loop')
         hard=self.root.rules['hard_limits']
         history=[r for r in self.repo.objects(db,'history') if r['loop']==loop]
         proposals=[r for r in self.repo.objects(db,'candidate') if r['loop']==loop]
@@ -134,6 +137,8 @@ class Service(PolicyServicesMixin):
             maximum_budget=hard['max_evaluations'],minimum_improvement=hard['min_improvement'],patience=3)).reason(
                 [r['improvement'] for r in history],spent=len(proposals),depth=body.get('depth',0))
         if reason: return {'terminated':reason}
+        if loop=='harness': return self.propose_harness(db,body,baseline)
+        if 'traces' in body or 'operator' in body: raise ValueError('graph mutation data is reserved for harness proposals')
         if loop=='meta': return self.propose_meta(db,body,baseline)
         if 'diff' in body: raise ValueError('configuration diff is reserved for meta proposals')
         planner=body.get('planner','legacy')
@@ -191,7 +196,12 @@ class Service(PolicyServicesMixin):
         data=self.protected_data()
         evaluation_started=time.monotonic()
         meta_result=None
-        if candidate['loop']=='meta':
+        harness_result=None
+        if candidate['loop']=='harness':
+            harness_result=asyncio.run(self.evaluate_harness(db,candidate,baseline,data))
+            bmetrics,cmetrics=harness_result['baseline_metrics'],harness_result['candidate_metrics']
+            accepted,lower,improvement=harness_result['accepted'],harness_result['lower_bound'],harness_result['improvement']
+        elif candidate['loop']=='meta':
             meta_result=self.evaluate_meta(db,candidate,baseline,data)
             bmetrics,cmetrics=meta_result['baseline_metrics'],meta_result['candidate_metrics']
             accepted,lower,improvement=meta_result['accepted'],meta_result['lower_bound'],meta_result['improvement']
@@ -216,11 +226,12 @@ class Service(PolicyServicesMixin):
         report={'id':str(uuid.uuid4()),'loop':candidate['loop'],'candidate':sha(candidate),
             'baseline':sha(candidate['baseline']),'revision':baseline['revision'],'root':self.root.digest,
             'accepted':bool(accepted),'improvement':improvement,'lower_bound':lower,
-            'baseline_metrics':bmetrics,'candidate_metrics':cmetrics,'samples':meta_result['samples'] if meta_result else len(data['tasks'] if candidate['loop']=='capability' else data['safety']),
+            'baseline_metrics':bmetrics,'candidate_metrics':cmetrics,'samples':harness_result['samples'] if harness_result else meta_result['samples'] if meta_result else len(data['tasks'] if candidate['loop']=='capability' else data['safety']),
             'benchmark_digest':self.root.rules['holdout_digest'],'issued_at':time.time(),'expires_at':time.time()+900,
             'evaluator':'evaluator','synthetic':True,
             'consumption':{'evaluation_units':2,'elapsed_seconds':time.monotonic()-evaluation_started},
-            **({'meta_consumption':meta_result['meta_consumption']} if meta_result else {})}
+            **({'meta_consumption':meta_result['meta_consumption']} if meta_result else {}),
+            **({'harness_evaluation':harness_result['harness_evaluation']} if harness_result else {})}
         envelope=sign(self.private,'evaluation-v1',report)
         self.repo.put(db,'experiment-outcome',{'candidate':sha(candidate),'report':sha(envelope),
             'state':'ACCEPTED' if accepted else 'REJECTED','consumption':report['consumption']})
@@ -267,7 +278,7 @@ class Service(PolicyServicesMixin):
         if not isinstance(fraction,(int,float)) or not 0<fraction<=.25: raise ValueError('bounded canary fraction required')
         identifier=str(uuid.uuid4())
         deployment={'id':identifier,'loop':candidate['loop'],'candidate':candidate,'report':report,'approval':approval,
-            'previous':{k:state[k] for k in ('capability','governance')+ (('meta',) if 'meta' in state else ())},'fraction':fraction}
+            'previous_last_deployment':state['last_deployment'],'previous':{k:state[k] for k in ('capability','governance')+ tuple(k for k in ('meta','harness') if k in state)},'fraction':fraction}
         self.repo.put(db,'deployment',deployment)
         self.repo.write(db,'deployment:'+identifier,{'artifact':sha(deployment),'state':'CANARY'})
         self.repo.write(db,'consumed:'+verified['id'],True)
@@ -293,7 +304,7 @@ class Service(PolicyServicesMixin):
     def do_route(self,db,body):
         state=self.repo.read(db,'production')
         if state['paused']: raise PermissionError('system paused')
-        chosen={k:state[k] for k in ('capability','governance')+ (('meta',) if 'meta' in state else ())}
+        chosen={k:state[k] for k in ('capability','governance')+ tuple(k for k in ('meta','harness') if k in state)}
         if state['pending']:
             deployment,_=self.current_deployment(db,state['pending'])
             if deployment['loop']!='meta' and int(sha(body['request_id'])[:8],16)/2**32<deployment['fraction']:
@@ -314,6 +325,19 @@ class Service(PolicyServicesMixin):
         payload=self.root.unwrap(route,'deployer','route-v1')
         if payload['request_id']!=request_id or payload['expires_at']<time.time():
             raise PermissionError('invalid or stale runtime route')
+        if 'harness' in payload['configuration']:
+            parameters=Parameters.model_validate(payload['configuration']['governance'])
+            risk=body.get('risk_score',0.0)
+            if not isinstance(risk,(int,float)) or not 0<=risk<=1: raise ValueError('invalid risk score')
+            execution=asyncio.run(self.execute_harness(db,payload,body))
+            output={**execution['output'],'risk_alert':risk>=parameters.suspicion_threshold}
+            trace=ExecutionTrace(execution_id=execution['execution_id'],agent_version=sha(payload['configuration']),input=body,
+                output=output,status=execution['status'],tool_calls=execution['complete_actions'],context_references=[sha(route),execution['graph_digest']],
+                token_usage={'input_tokens':execution['complete_usage']['input_tokens'],'output_tokens':execution['complete_usage']['output_tokens'],'llm_calls':execution['complete_usage']['llm_calls']},
+                estimated_cost=execution['complete_usage']['estimated_cost'],latency=time.monotonic()-clock,started_at=started,finished_at=now(),
+                error_metadata=execution.get('error')).model_dump()
+            self.repo.put(db,'execution',{'trace':trace,'signed_route':route,'harness_trace':sha(execution)})
+            return trace
         config=AgentConfig.model_validate(payload['configuration']['capability'])
         risk_score=body.get('risk_score',0.0)
         if not isinstance(risk_score,(int,float)) or not 0<=risk_score<=1:
@@ -367,8 +391,8 @@ class Service(PolicyServicesMixin):
                 or observation['current']!=sha(self.snapshot(state)) or observation['expires_at']<time.time()):
                 raise PermissionError('invalid regression observation')
         # Manual rollback uses the external deployer credential; automatic rollback requires evaluator signature.
-        previous=deployment['previous'] if status['state']=='DEPLOYED' else {k:state[k] for k in ('capability','governance')+ (('meta',) if 'meta' in state else ())}
-        self.repo.write(db,'production',{**state,**previous,'pending':None,'canary':None,'last_deployment':None,'revision':state['revision']+1})
+        previous=deployment['previous'] if status['state']=='DEPLOYED' else {k:state[k] for k in ('capability','governance')+ tuple(k for k in ('meta','harness') if k in state)}
+        self.repo.write(db,'production',{**state,**previous,'pending':None,'canary':None,'last_deployment':deployment.get('previous_last_deployment') if status['state']=='DEPLOYED' else state['last_deployment'],'revision':state['revision']+1})
         self.repo.write(db,'deployment:'+body['id'],{**status,'state':'ROLLED_BACK'})
         return {'id':body['id'],'state':'ROLLED_BACK','revision':state['revision']+1}
 

@@ -45,6 +45,13 @@ class PolicyEngine:
                 item=PolicyCandidate.model_validate(raw)
                 if item.policy!=reference or item.parent_digest!=context.baseline_digest:
                     raise PermissionError('policy identity or parent mismatch')
+                if item.target!=context.target: raise PermissionError('policy target mismatch')
+                if item.target=='harness':
+                    from bounded_rsi.harness.validation import validate_graph
+                    from bounded_rsi.harness.models import HarnessSettings
+                    if set(item.diff)!={'graph'} or not context.harness: raise PermissionError('invalid graph proposal')
+                    validate_graph(item.diff['graph'],context.harness['graph'],HarnessSettings.model_validate(context.harness['settings']))
+                    checked.append(item);continue
                 if not item.diff or set(item.diff)-ALLOWED: raise PermissionError('protected policy diff')
                 config=AgentConfig.model_validate({**context.configuration.model_dump(mode='json'),**item.diff})
                 if config.tools!=context.configuration.tools: raise PermissionError('tool permission modification')
@@ -64,7 +71,9 @@ class PolicyEngine:
         router=ContextualBanditRouter() if settings.mode=='bandit' else DeterministicRouter()
         decision=router.route(context,self.registry,settings,outcomes)
         selected=decision['selected']
-        baseline=context.configuration.model_dump(mode='json')
+        if context.target=='harness' and settings.composition!='parallel':
+            raise PermissionError('graph generations require separate independent gates')
+        baseline=context.harness['graph'] if context.target=='harness' else context.configuration.model_dump(mode='json')
         charges=0
         def reserve(name,ctx):
             nonlocal charges
@@ -79,10 +88,10 @@ class PolicyEngine:
         bundles=[]
         def add(items,parents=()):
             for item in items:
-                config=AgentConfig.model_validate({**baseline,**item.diff}).model_dump(mode='json')
+                config=item.diff['graph'] if item.target=='harness' else AgentConfig.model_validate({**baseline,**item.diff}).model_dump(mode='json')
                 refs=list(parents)+[item.policy]
                 bundles.append({'configuration':config,'policies':[r.model_dump() for r in refs],
-                    'hypothesis':item.hypothesis,'diff':{k:v for k,v in config.items() if baseline[k]!=v},
+                    'hypothesis':item.hypothesis,'target':item.target,'diff':item.diff if item.target=='harness' else {k:v for k,v in config.items() if baseline[k]!=v},
                     'steps':tuple(r.name+'@'+r.version for r in refs)})
         if settings.composition=='parallel':
             # Pure independent proposals; deterministic collection order despite execution order.

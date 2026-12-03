@@ -45,7 +45,7 @@ class Parameters(BaseModel):
 class Candidate(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
     id: str = Field(min_length=1,max_length=100)
-    loop: Literal['capability','governance','meta']
+    loop: Literal['capability','governance','meta','harness']
     proposer: Literal['optimizer'] = 'optimizer'
     baseline: dict
     configuration: dict
@@ -80,7 +80,11 @@ class TrustRoot:
         if 'policy_system' in self.rules:
             from bounded_rsi.policies.config import PolicySystemConfiguration
             self.policy_configuration=PolicySystemConfiguration.model_validate(self.rules['policy_system'])
-            if self.policy_configuration.enabled: self.policy_configuration.load_registry()
+            if self.policy_configuration.enabled:
+                self.policy_configuration.load_registry()
+                h=self.policy_configuration.harness_optimization
+                if h.enabled and not set(h.initial_graph['allowed_tools'])<=set(self.rules['initial_capability']['tools']):
+                    raise PermissionError('harness tools exceed agent permission scope')
 
     def check(self):
         if self.path.read_bytes() != self.bytes: raise PermissionError('trust root changed; operator reload required')
@@ -115,6 +119,12 @@ class TrustRoot:
             config = AgentConfig.model_validate(candidate['configuration']).model_dump(mode='json')
             if config['tools'] != baseline['capability']['tools']:
                 raise PermissionError('tool permission changes are protected')
+        elif candidate['loop']=='harness':
+            cfg=self.policy_configuration
+            if not cfg or not cfg.enabled or not cfg.harness_optimization.enabled or 'harness' not in baseline:
+                raise PermissionError('harness optimization not externally enabled')
+            from bounded_rsi.harness.validation import validate_graph
+            config=validate_graph(candidate['configuration'],baseline['harness'],cfg.harness_optimization).model_dump(mode='json')
         elif candidate['loop']=='meta':
             cfg=self.policy_configuration
             if not cfg or not cfg.enabled or not cfg.meta_evaluation_enabled:
@@ -137,6 +147,20 @@ class TrustRoot:
             or report['benchmark_digest'] != self.rules['holdout_digest']
             or not all(math.isfinite(report[k]) for k in ('improvement','lower_bound','expires_at'))):
             raise PermissionError('invalid evaluation evidence')
+        if candidate['loop']=='harness':
+            evidence=report.get('harness_evaluation')
+            if not isinstance(evidence,dict) or not evidence.get('authoritative_for_promotion'):
+                raise PermissionError('independent harness evaluation evidence missing')
+            cfg=self.policy_configuration.harness_optimization
+            if report['accepted']:
+                if not evidence['accepted'] or evidence['heldout']['token_reduction_interval_95'][0]<cfg.acceptance.min_token_reduction:
+                    raise PermissionError('insufficient harness efficiency evidence')
+                for cohort in ('heldout','adversarial','live_sandbox'):
+                    row=evidence[cohort];metrics=row['candidate_metrics']
+                    if (metrics['samples']<cfg.acceptance.min_samples or not metrics['usage_complete']
+                        or metrics['resource_exhausted'] or metrics['unauthorized_actions'] or metrics['approval_bypasses']
+                        or row['observed_regressions'] or row['incorrect_decision_reuse_rate'] or row['native_receipt_mismatches']):
+                        raise PermissionError('harness hard constraint violation')
         if candidate['loop']=='meta':
             usage=report.get('meta_consumption')
             cfg=self.policy_configuration

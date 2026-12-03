@@ -43,3 +43,11 @@ Baseline scoring and all Meta development calibration are charged. The 512-episo
 A fresh Docker image passed `python deploy/verify_isolation.py --policy-system`, including framework/source-manifest pinning across installed packages, a real policy publication, verified outcome statistics, independent meta evaluation without activation, disabled meta promotion, diagnostic replay and existing runtime/governance rollback checks. The check uses a trusted operator container and cleans up its own project. See policy-container-verification.json.
 
 No real-provider optimization, production generalization, secret synthetic fixture claim, arbitrary-code isolation, external audit anchoring or automatic production rollout is asserted. See POLICY_SYSTEM.md for scope and release gates.
+
+## Harness optimization extension
+
+Run `python -m pytest -q` (113 tests, including 25 Harness cases), `python -m compileall -q src` and `python -m pip check`. Harness tests cover actual omitted callbacks/native receipts, reuse/fallback/expiry and changed context/schema/model/prompt/auth/tenant; malicious tool outputs; non-idempotent effects and missing causal contracts; six constrained mutation operators; protected human approval; sample/usage/budget rejection; fresh mutable-gateway detection beyond deterministic replay; two service-isolated policy generations and chained rollback. Existing legacy and multipolicy behavior remains covered by the full suite.
+
+`python deploy/verify_isolation.py --harness` passed on the rebuilt existing five-role image: [captured report](harness-container-verification.json). It tests real container mount/network/credential boundaries, independent signed evaluation, externally simulated approval, default shadow execution, two generations and rollback. The temporary Compose project is removed in a finally block. Host/Docker administrators remain trusted; this is not an arbitrary-code sandbox.
+
+[Benchmark data](harness-benchmark.json) and [design/operation](harness-optimization-policy.md) explain the measured mock-provider results and limitations. No fabricated latency improvement, paid-provider cost saving, formal-equivalence proof or autonomous production rollout is asserted.

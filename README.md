@@ -79,3 +79,9 @@ Tokens must map to unique names and exactly one role. Environment startup requir
 OpenTelemetry API spans instrument agent execution; configure an SDK/exporter externally to export them. `bounded_rsi.observability.configure_logging()` provides a JSON logging formatter; database audit events are the primary persistent operational record. No hidden model reasoning is stored.
 
 See [implementation plan](docs/IMPLEMENTATION_PLAN.md), [architecture](docs/ARCHITECTURE.md) and [verification](docs/VERIFICATION.md).
+
+## Harness optimization (opt-in)
+
+The existing policy registry now supports `HarnessOptimizationPolicy`: versioned decision graphs, guarded decision reuse, callback substitution, bounded graph mutations, independent replay/holdout/sandbox gates and signed approval/rollback. Existing roots remain disabled; `rsi provision-isolated --directory isolated-state/harness --enable-harness` enables shadow mode with automatic promotion forbidden.
+
+Run the disposable two-generation demonstration with `rsi harness-demo --directory /tmp/new-harness-demo --simulate-external-authority --output /tmp/harness-report.json`. It uses metered MockLLM callbacks and the existing read-only tool gateway. See [design, operation and measured limitations](docs/harness-optimization-policy.md) and [captured benchmark](docs/harness-benchmark.json). Word-count reductions are measured; real-model speed and cost improvements are unverified.

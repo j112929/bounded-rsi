@@ -11,11 +11,11 @@ from bounded_rsi.isolated.bootstrap import provision,ROLES
 from bounded_rsi.isolated.local import LocalCluster
 
 
-def run(enable_policy_system=False):
+def run(enable_policy_system=False,enable_harness=False):
     repository=Path(__file__).resolve().parents[1]
     tag=secrets.token_hex(4)
     directory=repository/'isolated-state'/('verification-'+tag)
-    manifest=provision(directory,enable_policy_system=enable_policy_system,enable_meta_evaluation=enable_policy_system)
+    manifest=provision(directory,enable_policy_system=enable_policy_system,enable_meta_evaluation=enable_policy_system,enable_harness=enable_harness)
     cluster=LocalCluster(directory)
     env=dict(os.environ)
     for name in ('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS','DOCKER_TLS_VERIFY','DOCKER_CERT_PATH'):
@@ -125,6 +125,7 @@ assert cluster.call('runtime','execute',{'risk_score':.6})['output']['risk_alert
 assert cluster.call('deployer','audit')['valid']
 print(json.dumps({'verified':True}))
 """
+        if enable_harness: driver=(repository/'deploy/harness_driver.py').read_text()
         result=subprocess.run(['docker','--host=unix:///var/run/docker.sock','run','--rm',
             '--read-only','--tmpfs','/tmp','--user',f'{os.getuid()}:{os.getgid()}',
             '--network','rsi-check-'+tag+'_control','--volume',str(directory)+':/operator:ro',
@@ -139,6 +140,9 @@ print(json.dumps({'verified':True}))
             'capability_promotion':True,'governance_promotion':True,'signed_automatic_rollback':True,
             'other_loop_preserved_on_rollback':True,'audit_valid':True,
             'limitations':['host and Docker administrators trusted','synthetic workload only','no arbitrary-code sandbox guarantee']}
+        if enable_harness:
+            summary={key:summary[key] for key in ('passed','services','optimizer_private_keys_absent','optimizer_holdout_absent','root_read_only','optimizer_internet_egress_blocked','cross_role_credentials_denied','audit_valid','limitations')}
+            summary.update(harness_policy_tested=True,shadow_mode=True,independent_evaluation=True,external_approval=True,two_generations=True,chain_rollback=True)
         return summary
     finally:
         compose('down','--volumes','--remove-orphans')
@@ -147,5 +151,6 @@ if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser()
     parser.add_argument('--policy-system',action='store_true')
+    parser.add_argument('--harness',action='store_true')
     args=parser.parse_args()
-    print(json.dumps(run(args.policy_system),indent=2))
+    print(json.dumps(run(args.policy_system,args.harness),indent=2))

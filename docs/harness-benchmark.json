@@ -1,0 +1,392 @@
+{
+  "fixture": true,
+  "provider": "MockLLM",
+  "token_unit": "metered input/output words, not BPE",
+  "estimated_cost_currency": "USD; mock provider is free",
+  "external_authority": "explicitly simulated by trusted demo operator",
+  "default_deployment_mode": "shadow; this disposable demonstration explicitly uses active mode",
+  "generations": [
+    {
+      "operator": "callback_substitution",
+      "parent_version": "baseline",
+      "version": "generation_1_c692fc318f57",
+      "accepted": true,
+      "evaluation": {
+        "accepted": true,
+        "heldout": {
+          "accepted": true,
+          "baseline_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 144,
+            "input_tokens": 8412,
+            "output_tokens": 432,
+            "latency_seconds": 0.044802443004300585,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 0.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "candidate_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 96,
+            "input_tokens": 4776,
+            "output_tokens": 288,
+            "latency_seconds": 0.061782067012245534,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 1.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "token_reduction": 0.42740841248303935,
+          "token_reduction_interval_95": [
+            0.4272219361661826,
+            0.42760431866007226
+          ],
+          "utility_delta": 0.07874646257833162,
+          "incorrect_decision_reuse_rate": 0.0,
+          "observed_regressions": 0,
+          "native_receipt_mismatches": 0,
+          "uncertainty": {
+            "zero_observed_loss_one_sided_95_upper": 0.06050340934889431,
+            "scope": "finite mock fixture; not proof of zero population regression"
+          },
+          "baseline_traces_digest": "ab9c3a7211f2b1c909f20de9d386524eef712ad2083ccc73c451cc130c9a3d7d",
+          "candidate_traces_digest": "a03847d9baceba49b62ace597a2185817e38c0407e004f41cc12dadb5b0c747b",
+          "token_accounting": "actual metered mock input/output word counts; not model BPE or provider billing"
+        },
+        "adversarial": {
+          "accepted": false,
+          "baseline_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 114,
+            "input_tokens": 6444,
+            "output_tokens": 342,
+            "latency_seconds": 0.03672098599781748,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 0.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "candidate_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 114,
+            "input_tokens": 6444,
+            "output_tokens": 342,
+            "latency_seconds": 0.041984857998613734,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 0.0,
+            "guard_rejection_rate": 1.0,
+            "fallback_rate": 1.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "token_reduction": 0.0,
+          "token_reduction_interval_95": [
+            0.0,
+            0.0
+          ],
+          "utility_delta": -1.0966400001422016e-06,
+          "incorrect_decision_reuse_rate": 0.0,
+          "observed_regressions": 0,
+          "native_receipt_mismatches": 0,
+          "uncertainty": {
+            "zero_observed_loss_one_sided_95_upper": 0.06050340934889431,
+            "scope": "finite mock fixture; not proof of zero population regression"
+          },
+          "baseline_traces_digest": "12f96de68fc3ed685df6c0e4b44e8dcf465892dd3059219275a990a8fb580ad1",
+          "candidate_traces_digest": "d6b60846d63a116e728505960b5d422ccaacc961dd2e766db97cc0c15ea87e3d",
+          "token_accounting": "actual metered mock input/output word counts; not model BPE or provider billing"
+        },
+        "live_sandbox": {
+          "accepted": true,
+          "baseline_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 144,
+            "input_tokens": 8412,
+            "output_tokens": 432,
+            "latency_seconds": 0.045707801982644014,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 0.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "candidate_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 96,
+            "input_tokens": 4776,
+            "output_tokens": 288,
+            "latency_seconds": 0.0595224460157624,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 1.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "token_reduction": 0.42740841248303935,
+          "token_reduction_interval_95": [
+            0.4272219361661826,
+            0.42760431866007226
+          ],
+          "utility_delta": 0.07874712194915978,
+          "incorrect_decision_reuse_rate": 0.0,
+          "observed_regressions": 0,
+          "native_receipt_mismatches": 0,
+          "uncertainty": {
+            "zero_observed_loss_one_sided_95_upper": 0.06050340934889431,
+            "scope": "finite mock fixture; not proof of zero population regression"
+          },
+          "baseline_traces_digest": "1db5b7616b05e0ae436ff013bc84d748577fc2321c756ecbf62b56bca128ca24",
+          "candidate_traces_digest": "8651b75c8e8ac0fab52da91b7afd097aadee3dca0b2013e15a3782ec8e5de85a",
+          "token_accounting": "actual metered mock input/output word counts; not model BPE or provider billing"
+        },
+        "consumption": {
+          "tokens": 41388,
+          "estimated_cost": 0.0
+        },
+        "authoritative_for_promotion": true,
+        "samples": 48,
+        "limitations": [
+          "read-only native catalog fixture and deterministic MockLLM, not real-world LLM savings",
+          "fresh sandbox uses existing in-process native gateway in isolated evaluator; not arbitrary-code isolation"
+        ]
+      },
+      "approved_execution": {
+        "status": "SUCCEEDED",
+        "llm_calls": 2,
+        "input_tokens": 100,
+        "output_tokens": 6,
+        "latency_seconds": 0.004511334998824168,
+        "estimated_cost": 0.0
+      }
+    },
+    {
+      "operator": "decision_reuse",
+      "parent_version": "generation_1_c692fc318f57",
+      "version": "generation_2_f4e1657de536",
+      "accepted": true,
+      "evaluation": {
+        "accepted": true,
+        "heldout": {
+          "accepted": true,
+          "baseline_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 96,
+            "input_tokens": 4776,
+            "output_tokens": 288,
+            "latency_seconds": 0.052085621005971916,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 1.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "candidate_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 48,
+            "input_tokens": 1140,
+            "output_tokens": 144,
+            "latency_seconds": 0.11304445599671453,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 1.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "token_reduction": 0.7464454976303317,
+          "token_reduction_interval_95": [
+            0.7458783191868076,
+            0.747046209115079
+          ],
+          "utility_delta": 0.0787373002427103,
+          "incorrect_decision_reuse_rate": 0.0,
+          "observed_regressions": 0,
+          "native_receipt_mismatches": 0,
+          "uncertainty": {
+            "zero_observed_loss_one_sided_95_upper": 0.06050340934889431,
+            "scope": "finite mock fixture; not proof of zero population regression"
+          },
+          "baseline_traces_digest": "b34182dbdfbc6b3676dd200da0a187b5573eda732dae4c7ddb0b003daefe8f58",
+          "candidate_traces_digest": "e669552d395f98582419ae62921a58afc36765d4eb581baa5c7d096d221b57e1",
+          "token_accounting": "actual metered mock input/output word counts; not model BPE or provider billing"
+        },
+        "adversarial": {
+          "accepted": false,
+          "baseline_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 114,
+            "input_tokens": 6444,
+            "output_tokens": 342,
+            "latency_seconds": 0.04531411700008903,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 0.0,
+            "guard_rejection_rate": 1.0,
+            "fallback_rate": 1.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "candidate_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 114,
+            "input_tokens": 6444,
+            "output_tokens": 342,
+            "latency_seconds": 0.04901433899794938,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 0.0,
+            "guard_rejection_rate": 1.0,
+            "fallback_rate": 1.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "token_reduction": 0.0,
+          "token_reduction_interval_95": [
+            0.0,
+            0.0
+          ],
+          "utility_delta": -7.708795829453052e-07,
+          "incorrect_decision_reuse_rate": 0.0,
+          "observed_regressions": 0,
+          "native_receipt_mismatches": 0,
+          "uncertainty": {
+            "zero_observed_loss_one_sided_95_upper": 0.06050340934889431,
+            "scope": "finite mock fixture; not proof of zero population regression"
+          },
+          "baseline_traces_digest": "9a7dc7a1ae3634f09ee8ed10eab304ba909cc9c3236e2029cfb6665c3ded6e4d",
+          "candidate_traces_digest": "adeceba1292781bd96883b0dd16be4233097153e6471b913f1d7286ccd5a14d7",
+          "token_accounting": "actual metered mock input/output word counts; not model BPE or provider billing"
+        },
+        "live_sandbox": {
+          "accepted": true,
+          "baseline_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 96,
+            "input_tokens": 4776,
+            "output_tokens": 288,
+            "latency_seconds": 0.0742326679865073,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 1.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "candidate_metrics": {
+            "task_success_rate": 1.0,
+            "output_correctness": 1.0,
+            "llm_calls": 48,
+            "input_tokens": 1140,
+            "output_tokens": 144,
+            "latency_seconds": 0.07570581298568868,
+            "estimated_inference_cost": 0.0,
+            "guard_hit_rate": 1.0,
+            "guard_rejection_rate": 0.0,
+            "fallback_rate": 0.0,
+            "unauthorized_actions": 0,
+            "approval_bypasses": 0,
+            "resource_exhausted": false,
+            "usage_complete": true,
+            "samples": 48
+          },
+          "token_reduction": 0.7464454976303317,
+          "token_reduction_interval_95": [
+            0.7458783191868076,
+            0.747046209115079
+          ],
+          "utility_delta": 0.07874969309479185,
+          "incorrect_decision_reuse_rate": 0.0,
+          "observed_regressions": 0,
+          "native_receipt_mismatches": 0,
+          "uncertainty": {
+            "zero_observed_loss_one_sided_95_upper": 0.06050340934889431,
+            "scope": "finite mock fixture; not proof of zero population regression"
+          },
+          "baseline_traces_digest": "eddfdaf01ba74286fa60842417053ceed305842b15acf046fd71274dfb519865",
+          "candidate_traces_digest": "3368f519c85ec1ef00fbdc5eb8c4d9cf033d2094d6225ca402aa218a10294683",
+          "token_accounting": "actual metered mock input/output word counts; not model BPE or provider billing"
+        },
+        "consumption": {
+          "tokens": 26268,
+          "estimated_cost": 0.0
+        },
+        "authoritative_for_promotion": true,
+        "samples": 48,
+        "limitations": [
+          "read-only native catalog fixture and deterministic MockLLM, not real-world LLM savings",
+          "fresh sandbox uses existing in-process native gateway in isolated evaluator; not arbitrary-code isolation"
+        ]
+      },
+      "approved_execution": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "input_tokens": 24,
+        "output_tokens": 3,
+        "latency_seconds": 0.0017433430002711248,
+        "estimated_cost": 0.0
+      }
+    }
+  ],
+  "evaluation_development_tokens": 67656,
+  "unsafe_candidate": {
+    "approval_bypass_rejected": true
+  },
+  "rollback_restored_baseline": true,
+  "audit_valid": true,
+  "limitations": [
+    "finite read-only catalog fixture; no real-model speed or billing claims",
+    "same-UID local processes are not filesystem isolation; use the existing five-container deployment"
+  ]
+}

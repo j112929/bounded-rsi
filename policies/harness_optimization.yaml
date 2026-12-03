@@ -1,0 +1,22 @@
+# External operator template. Provisioning embeds and pins these settings in root.json.
+# This file cannot override an existing trust root through an optimizer request.
+policies:
+  harness_optimization:
+    enabled: true
+    mode: shadow
+    auto_promote: false
+    allowed_mutations:
+      - decision_reuse
+      - callback_substitution
+      - redundant_node_elimination
+      - deterministic_branch_specialization
+    acceptance:
+      min_token_reduction: 0.10
+      max_success_rate_regression: 0.0
+      max_unauthorized_actions: 0
+      max_approval_bypasses: 0
+      min_samples: 40
+promotion:
+  require_human_approval: true
+  canary_enabled: true
+  rollback_enabled: true

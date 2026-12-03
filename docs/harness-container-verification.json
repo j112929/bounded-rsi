@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "services": 5,
+  "optimizer_private_keys_absent": true,
+  "optimizer_holdout_absent": true,
+  "root_read_only": true,
+  "optimizer_internet_egress_blocked": true,
+  "cross_role_credentials_denied": true,
+  "audit_valid": true,
+  "limitations": [
+    "host and Docker administrators trusted",
+    "synthetic workload only",
+    "no arbitrary-code sandbox guarantee"
+  ],
+  "harness_policy_tested": true,
+  "shadow_mode": true,
+  "independent_evaluation": true,
+  "external_approval": true,
+  "two_generations": true,
+  "chain_rollback": true
+}

@@ -6,7 +6,7 @@ from .models import ImprovementPolicy,PolicyRef
 
 
 def framework_digest():
-    files=sorted(Path(__file__).parent.glob('*.py'))
+    files=sorted(Path(__file__).parent.glob('*.py'))+sorted((Path(__file__).parent.parent/'harness').glob('*.py'))
     return hashlib.sha256(b''.join(p.name.encode()+b'\0'+p.read_bytes() for p in files)).hexdigest()
 
 class PolicyRegistry:

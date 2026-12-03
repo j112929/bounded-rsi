@@ -86,8 +86,11 @@ class WorkflowOptimizationPolicy(BasePolicy):
             'Clarification before recommendation improves decisions when preferences are absent.')
 
 
-def default_registry():
+def default_registry(include_harness=False):
     registry=PolicyRegistry()
     for policy in (ReflectionPolicy(),MemoryPolicy(),SkillEvolutionPolicy(),PromptEvolutionPolicy(),EvolutionarySearchPolicy(),WorkflowOptimizationPolicy()):
         registry.register(policy)
+    if include_harness:
+        from bounded_rsi.harness.policy import HarnessOptimizationPolicy
+        registry.register(HarnessOptimizationPolicy())
     return registry
