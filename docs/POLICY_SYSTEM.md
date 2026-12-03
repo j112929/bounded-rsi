@@ -19,7 +19,7 @@ rsi provision-isolated --directory "$PWD/isolated-state/meta-test" \
 
 There is no CLI switch that autonomously enables meta promotion. Its root field defaults to `false`. Production router activation requires an externally released root permitting it, an accepted independently signed evaluation, separate external approval and a deployer operation. Tests explicitly simulate that authority on temporary roots. Changing a root requires coordinated external epoch migration; service databases refuse an unrelated root/role.
 
-The externally pinned `policy_system` configuration defines the framework digest, admitted policy versions/source digests, plugin allowlist, initial router, resource ceilings, generation budget, meta evaluation flag and promotion flag. An optimizer request/environment variable cannot raise these limits or admit a plugin.
+The [configuration reference](policies/configuration.md) documents defaults, bounds and rule-file ownership. The externally pinned `policy_system` configuration defines the framework digest, admitted policy versions/source digests, plugin allowlist, initial router, resource ceilings, generation budget, meta evaluation flag and promotion flag. An optimizer request/environment variable cannot raise these limits or admit a plugin.
 
 ## Public contract and versioned registry
 
@@ -33,7 +33,7 @@ def estimate(context: PolicyContext) -> ResourceEstimate: ...
 def propose(context: PolicyContext) -> list[PolicyCandidate]: ...
 ```
 
-Typed contexts contain a versioned baseline configuration/digest, a bounded category, development failure weights, feedback references, candidate count and deterministic seed. They contain no database, evaluator, signing key, production configuration handle or protected cases. The engine deep-copies contexts before calls.
+Typed contexts include `target=agent|harness` and optional public harness development data, as well as a versioned baseline configuration/digest, a bounded category, development failure weights, feedback references, candidate count and deterministic seed. They contain no database, evaluator, signing key, production configuration handle or protected cases. The engine deep-copies contexts before calls.
 
 Candidates include a parent digest, versioned source reference, typed configuration delta, falsifiable hypothesis and resource estimate. Outcomes include signed-report digest, baseline/category context, participating policy references, measured delta/confidence bound, acceptance, resource units and elapsed time. Raw feedback can guide proposal priority but cannot create a verified outcome.
 
@@ -51,7 +51,7 @@ class ProductReflection(ReflectionPolicy):
 
 Register it with `registry.register(ProductReflection())`, or package an installed entry point and have the external operator authorize its manifest. A plugin runs as trusted reviewed code, not as an untrusted Python sandbox; source admission and separate mounts are essential. New tools/executable workflows remain outside the proposal allowlist.
 
-## Six incremental policies
+## Seven registered policy implementations
 
 | Policy | Current bounded implementation | Current limitation |
 | --- | --- | --- |
@@ -62,7 +62,9 @@ Register it with `registry.register(ProductReflection())`, or package an install
 | Evolutionary search | Seeded bounded crossover of declarative repair genes | Small finite search, no model training or self-modifying code |
 | Workflow optimization | Repairs missing-preference clarification order | Uses existing allowlisted workflow enum only |
 
-All patches are restricted to `prompt`, `retrieval_k`, `strategy` and `workflow`. `AgentConfig` validation and the external candidate checker preserve tool permissions. Policies cannot change objectives, holdouts, approvals, resource ceilings or deployment state.
+The optional seventh policy is [HarnessOptimizationPolicy](policies/harness.md), which proposes versioned decision graphs and reuses the same signed evaluation/approval infrastructure. It requires explicit external admission and defaults to shadow. See the [complete policy catalog](policies/README.md) for exact per-policy algorithms, examples, configuration, limitations and tests.
+
+Agent-target patches are restricted to `prompt`, `retrieval_k`, `strategy` and `workflow`. `AgentConfig` validation and the external candidate checker preserve tool permissions. Policies cannot change objectives, holdouts, approvals, resource ceilings or deployment state.
 
 ## Routing and composition
 

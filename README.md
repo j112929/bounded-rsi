@@ -85,3 +85,7 @@ See [implementation plan](docs/IMPLEMENTATION_PLAN.md), [architecture](docs/ARCH
 The existing policy registry now supports `HarnessOptimizationPolicy`: versioned decision graphs, guarded decision reuse, callback substitution, bounded graph mutations, independent replay/holdout/sandbox gates and signed approval/rollback. Existing roots remain disabled; `rsi provision-isolated --directory isolated-state/harness --enable-harness` enables shadow mode with automatic promotion forbidden.
 
 Run the disposable two-generation demonstration with `rsi harness-demo --directory /tmp/new-harness-demo --simulate-external-authority --output /tmp/harness-report.json`. It uses metered MockLLM callbacks and the existing read-only tool gateway. See [design, operation and measured limitations](docs/harness-optimization-policy.md) and [captured benchmark](docs/harness-benchmark.json). Word-count reductions are measured; real-model speed and cost improvements are unverified.
+
+## Policy documentation
+
+See the [complete policy catalog](docs/policies/README.md) for all seven registered improvement policies, exact proposal algorithms, runnable examples, configuration defaults, evaluation limits and source/test links. The catalog also explains routing, bounded meta optimization, governance thresholds and external rule ownership.
