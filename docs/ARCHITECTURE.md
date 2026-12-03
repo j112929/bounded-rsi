@@ -1,5 +1,7 @@
 # Architecture decisions
 
+![Capability and governance improvement loops with a protected trust root](dual-loop-architecture.png)
+
 - Single Python process with FastAPI and SQLAlchemy; SQLite locally, PostgreSQL via DATABASE_URL. No distributed infrastructure.
 - Pydantic frozen schemas describe configurations. Persist JSON artifacts with canonical SHA-256 digests and explicit foreign keys. Store observable actions only, never hidden reasoning.
 - Deterministic security decisions. Execution, optimization, evaluation, approval, deployment and administration use distinct configured identities. Request payloads cannot assert identity.
