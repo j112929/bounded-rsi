@@ -49,6 +49,8 @@ def create_app(service,token,reader_token=None):
 
 
 def from_env():
+    from bounded_rsi.observability import configure_logging
+    configure_logging()
     # Exactly one role credential, never a map of all authorities or a global DB URL.
     role=os.environ['RSI_SERVICE_ROLE']
     if 'RSI_IDENTITIES' in os.environ or 'RSI_APPROVAL_SECRET' in os.environ:

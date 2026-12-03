@@ -79,18 +79,31 @@ def main():
     init.add_argument('--database',default=os.getenv('DATABASE_URL','sqlite:///rsi.db'))
     provision = commands.add_parser('provision-isolated')
     provision.add_argument('--directory',required=True)
+    provision.add_argument('--enable-policy-system',action='store_true')
+    provision.add_argument('--enable-meta-evaluation',action='store_true')
     dual = commands.add_parser('dual-loop-demo')
     dual.add_argument('--directory',required=True)
     dual.add_argument('--planner',choices=['legacy','adaptive'],default='legacy')
     dual.add_argument('--simulate-external-authority',action='store_true',required=True)
+    policy_benchmark=commands.add_parser('policy-benchmark')
+    policy_benchmark.add_argument('--seed',type=int,default=7)
+    policy_benchmark.add_argument('--episodes',type=int,default=512)
+    policy_benchmark.add_argument('--budget',type=int,default=4)
+    policy_benchmark.add_argument('--output')
     args = parser.parse_args()
+    if args.command=='policy-benchmark':
+        from bounded_rsi.policies.benchmark import benchmark
+        result=json.dumps(benchmark(args.seed,args.episodes,args.budget),indent=2)
+        if args.output: Path(args.output).write_text(result+'\n')
+        else: print(result)
+        return
     if args.command == 'dual-loop-demo':
         from bounded_rsi.isolated.demo import run as run_dual
         print(json.dumps(run_dual(args.directory,planner=args.planner),indent=2))
         return
     if args.command == 'provision-isolated':
         from bounded_rsi.isolated.bootstrap import provision as prepare
-        print(json.dumps(prepare(args.directory),indent=2))
+        print(json.dumps(prepare(args.directory,enable_policy_system=args.enable_policy_system,enable_meta_evaluation=args.enable_meta_evaluation),indent=2))
         return
     if args.command == 'demo':
         database = args.database or f'sqlite:///demo-{secrets.token_hex(4)}.db'

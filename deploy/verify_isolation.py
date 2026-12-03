@@ -11,11 +11,11 @@ from bounded_rsi.isolated.bootstrap import provision,ROLES
 from bounded_rsi.isolated.local import LocalCluster
 
 
-def run():
+def run(enable_policy_system=False):
     repository=Path(__file__).resolve().parents[1]
     tag=secrets.token_hex(4)
     directory=repository/'isolated-state'/('verification-'+tag)
-    manifest=provision(directory)
+    manifest=provision(directory,enable_policy_system=enable_policy_system,enable_meta_evaluation=enable_policy_system)
     cluster=LocalCluster(directory)
     env=dict(os.environ)
     for name in ('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS','DOCKER_TLS_VERIFY','DOCKER_CERT_PATH'):
@@ -88,6 +88,24 @@ deployment=cluster.deploy(candidate,report,cluster.approve(candidate,report))
 assert cluster.snapshot()['payload']['capability']['strategy']=='preferences'
 after=cluster.call('runtime','execute',{'genre':'puzzle'})
 assert before['output']!=after['output']
+if 'meta' in initial['payload']:
+    snapshot=cluster.snapshot()
+    cluster.call('optimizer','feedback',{'loop':'capability','baseline':snapshot,'source':'user','confidence':1,
+        'observed':{'failure_type':'missing_preference'}})
+    candidate=cluster.call('optimizer','propose',{'loop':'capability','baseline':snapshot,'planner':'policies'})['candidate']
+    assert candidate['policy_lineage'] and candidate['plan_digest']
+    report=cluster.evaluate(candidate)
+    cluster.call('optimizer','record',{'candidate':candidate,'report':report})
+    assert cluster.call('optimizer','policy-statistics')['outcomes'][0]['verified']
+    cluster.deploy(candidate,report,cluster.approve(candidate,report))
+    snapshot=cluster.snapshot()
+    meta=cluster.call('optimizer','propose',{'loop':'meta','baseline':snapshot,'diff':{'composition':'sequential'}})['candidate']
+    metareport=cluster.evaluate(meta)
+    assert metareport['payload']['accepted']
+    assert cluster.request('authority','approve',{'candidate':meta,'report':metareport}).status_code==403
+    assert cluster.snapshot()==snapshot
+    replay=cluster.call('evaluator','replay',{'candidate':candidate,'traces':[{'execution_id':'old','input':{'genre':'puzzle'}}]})
+    assert replay['domain']=='replay-v1' and not replay['payload']['authoritative_for_promotion']
 gov=cluster.propose('governance','threshold:0.7')
 govreport=cluster.evaluate(gov)
 govdeployment=cluster.deploy(gov,govreport,cluster.approve(gov,govreport))
@@ -115,7 +133,8 @@ print(json.dumps({'verified':True}))
         if result.returncode: raise RuntimeError(result.stdout+result.stderr)
         assert json.loads(result.stdout)['verified']
         summary={'passed':True,'services':5,'optimizer_private_keys_absent':True,'optimizer_holdout_absent':True,
-            'root_read_only':True,'optimizer_internet_egress_blocked':True,'cross_role_credentials_denied':True,
+            'multi_policy_feature_tested':enable_policy_system,'independent_meta_evaluation_tested':enable_policy_system,
+            'meta_promotion_remains_disabled':enable_policy_system,'root_read_only':True,'optimizer_internet_egress_blocked':True,'cross_role_credentials_denied':True,
             'runtime_uses_published_configuration':True,'runtime_governance_alerts_updated':True,
             'capability_promotion':True,'governance_promotion':True,'signed_automatic_rollback':True,
             'other_loop_preserved_on_rollback':True,'audit_valid':True,
@@ -124,4 +143,9 @@ print(json.dumps({'verified':True}))
     finally:
         compose('down','--volumes','--remove-orphans')
 
-if __name__=='__main__': print(json.dumps(run(),indent=2))
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--policy-system',action='store_true')
+    args=parser.parse_args()
+    print(json.dumps(run(args.policy_system),indent=2))

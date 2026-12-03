@@ -8,6 +8,8 @@ An opt-in five-service implementation now adds separate stores/tokens and a runt
 
 See [adaptive capability strategies](docs/CAPABILITY_STRATEGIES.md) for failure-driven candidate generation, contextual history, retrieval-size experiments and reduced holdout queries.
 
+The [bounded multi-policy system](docs/POLICY_SYSTEM.md) adds a typed plugin registry, six proposal-only policies, deterministic/contextual routing, composition, independent meta evaluation and reproducible cost-accounted benchmarks. It is off by default under an externally pinned feature gate.
+
 ## Run
 
 ```bash

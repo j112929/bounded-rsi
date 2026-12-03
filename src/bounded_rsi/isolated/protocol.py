@@ -45,7 +45,7 @@ class Parameters(BaseModel):
 class Candidate(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
     id: str = Field(min_length=1,max_length=100)
-    loop: Literal['capability','governance']
+    loop: Literal['capability','governance','meta']
     proposer: Literal['optimizer'] = 'optimizer'
     baseline: dict
     configuration: dict
@@ -53,6 +53,8 @@ class Candidate(BaseModel):
     feedback_refs: list[str] = Field(default_factory=list,max_length=50)
     hypothesis: str = Field(max_length=1000)
     root: str
+    policy_lineage: list[dict] = Field(default_factory=list,max_length=16)
+    plan_digest: str | None = Field(default=None,pattern=r'^[a-f0-9]{64}$')
 
 class TrustRoot:
     def __init__(self, path, expected_digest):
@@ -74,9 +76,18 @@ class TrustRoot:
             raise ValueError('positive improvement threshold required')
         AgentConfig.model_validate(self.rules['initial_capability'])
         Parameters.model_validate(self.rules['initial_governance'])
+        self.policy_configuration=None
+        if 'policy_system' in self.rules:
+            from bounded_rsi.policies.config import PolicySystemConfiguration
+            self.policy_configuration=PolicySystemConfiguration.model_validate(self.rules['policy_system'])
+            if self.policy_configuration.enabled: self.policy_configuration.load_registry()
 
     def check(self):
         if self.path.read_bytes() != self.bytes: raise PermissionError('trust root changed; operator reload required')
+        if self.policy_configuration and self.policy_configuration.enabled:
+            from bounded_rsi.policies.registry import framework_digest
+            if framework_digest()!=self.policy_configuration.framework_digest:
+                raise PermissionError('policy framework changed; external revalidation required')
 
     def unwrap(self, envelope, role, domain):
         self.check()
@@ -87,12 +98,30 @@ class TrustRoot:
     def candidate(self, raw):
         self.check()
         candidate = Candidate.model_validate(raw).model_dump()
+        # Preserve signed digests for pre-policy persisted candidates.
+        for field in ('policy_lineage','plan_digest'):
+            if field not in raw: candidate.pop(field,None)
+        if candidate.get('policy_lineage'):
+            cfg=self.policy_configuration
+            if not cfg or not cfg.enabled or not candidate.get('plan_digest'):
+                raise PermissionError('unapproved policy lineage')
+            from bounded_rsi.policies.models import PolicyRef
+            authorized=[ref.model_dump() for ref in cfg.registry]
+            if any(PolicyRef.model_validate(ref).model_dump() not in authorized for ref in candidate['policy_lineage']):
+                raise PermissionError('policy version outside external registry')
         baseline = self.unwrap(candidate['baseline'],'deployer','snapshot-v1')
         if candidate['root'] != self.digest: raise PermissionError('candidate trust root mismatch')
         if candidate['loop'] == 'capability':
             config = AgentConfig.model_validate(candidate['configuration']).model_dump(mode='json')
             if config['tools'] != baseline['capability']['tools']:
                 raise PermissionError('tool permission changes are protected')
+        elif candidate['loop']=='meta':
+            cfg=self.policy_configuration
+            if not cfg or not cfg.enabled or not cfg.meta_evaluation_enabled:
+                raise PermissionError('meta optimization not externally enabled')
+            from bounded_rsi.policies.engine import validate_settings
+            config=validate_settings(candidate['configuration'],cfg.load_registry(),cfg.ceilings).model_dump(mode='json')
+            if 'meta' not in baseline: raise PermissionError('baseline does not support meta policy')
         else:
             config = Parameters.model_validate(candidate['configuration']).model_dump()
         if config != candidate['configuration']: raise ValueError('configuration must be canonical')
@@ -108,6 +137,18 @@ class TrustRoot:
             or report['benchmark_digest'] != self.rules['holdout_digest']
             or not all(math.isfinite(report[k]) for k in ('improvement','lower_bound','expires_at'))):
             raise PermissionError('invalid evaluation evidence')
+        if candidate['loop']=='meta':
+            usage=report.get('meta_consumption')
+            cfg=self.policy_configuration
+            from bounded_rsi.policies.models import MetaConsumption
+            checked=MetaConsumption.model_validate(usage)
+            if report['accepted'] and (checked.consumed_units==0 or checked.experiment_trials==0):
+                raise PermissionError('meta improvement has no independent experiments')
+            if (not isinstance(usage,dict) or usage.get('matched_budget')!=cfg.meta_resource_budget
+                or 'category_regressions' not in usage or usage.get('consumed_units',float('inf'))>2*report['samples']*cfg.meta_resource_budget):
+                raise PermissionError('missing or invalid independent meta resource evidence')
+            if report['accepted'] and usage['category_regressions']:
+                raise PermissionError('meta candidate regresses a protected task category')
         if report['accepted']:
             minimum=self.rules['hard_limits']['min_improvement']
             if report['lower_bound']<=minimum or report['improvement']<=minimum:
@@ -123,6 +164,8 @@ class TrustRoot:
 
     def evidence(self, candidate, report, approval):
         result = self.report(candidate, report)
+        if candidate['loop']=='meta' and not self.policy_configuration.meta_promotion_enabled:
+            raise PermissionError('meta promotion disabled by external authority')
         allowed = self.unwrap(approval,'authority','approval-v1')
         if (not result['accepted'] or allowed['report'] != sha(report) or allowed['candidate'] != sha(candidate)
             or allowed['baseline'] != sha(candidate['baseline']) or allowed['loop'] != candidate['loop']

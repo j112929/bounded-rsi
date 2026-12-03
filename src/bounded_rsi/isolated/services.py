@@ -13,16 +13,17 @@ from bounded_rsi.evaluation import relevance, ExperimentComparator
 from bounded_rsi.meta_learning import ConvergenceMonitor, Limits
 from .protocol import TrustRoot, Candidate, Parameters, sign, sha, public_key
 from .repository import Repository
+from .policy_service import PolicyServicesMixin
 
 ACTIONS = {
     'runtime': {'execute'},
-    'optimizer': {'feedback','propose','record','history','pause'},
-    'evaluator': {'evaluate','observe'},
+    'optimizer': {'feedback','propose','record','history','pause','policies','policy-statistics'},
+    'evaluator': {'evaluate','observe','replay'},
     'authority': {'approve'},
     'deployer': {'snapshot','activate','promote','rollback','regression-rollback','route','pause','audit'},
 }
 
-class Service:
+class Service(PolicyServicesMixin):
     def __init__(self, role, root_path, root_digest, database, key_path=None, dataset_path=None, deployer_url=None):
         if role not in ACTIONS: raise ValueError('unknown service role')
         self.role, self.root = role, TrustRoot(root_path,root_digest)
@@ -57,6 +58,8 @@ class Service:
                 if not self.repo.read(db,'production'):
                     state={'revision':0,'root':self.root.digest,'capability':self.root.rules['initial_capability'],
                         'governance':self.root.rules['initial_governance'],'pending':None,'canary':None,'paused':False,'last_deployment':None}
+                    if self.root.policy_configuration and self.root.policy_configuration.enabled:
+                        state['meta']=self.root.policy_configuration.initial_router.model_dump(mode='json')
                     self.repo.write(db,'production',state)
                     self.repo.audit(db,role,'INITIALIZED',sha(state))
 
@@ -76,7 +79,7 @@ class Service:
             return result
 
     def snapshot(self,state):
-        return sign(self.private,'snapshot-v1',{k:state[k] for k in ('revision','root','capability','governance','paused','canary')})
+        return sign(self.private,'snapshot-v1',{k:state[k] for k in ('revision','root','capability','governance','paused','canary')+ (('meta',) if 'meta' in state else ())})
 
     def do_snapshot(self,db,body):
         state=self.repo.read(db,'production')
@@ -114,14 +117,15 @@ class Service:
             'measured_delta':result['improvement'],'accepted':result['accepted'],'timestamp':time.time()}
         self.repo.put(db,'report',report)
         self.repo.put(db,'history',event)
+        self.record_policy_outcome(db,candidate,report)
         return event
 
     def do_propose(self,db,body):
-        if set(body)-{'baseline','loop','strategy','depth','planner'}: raise ValueError('unknown proposal field')
+        if set(body)-{'baseline','loop','strategy','depth','planner','diff'}: raise ValueError('unknown proposal field')
         baseline=self.root.unwrap(body['baseline'],'deployer','snapshot-v1')
         if baseline['paused'] or baseline.get('canary') or self.repo.read(db,'paused',False): raise PermissionError('system paused')
         loop=body['loop']
-        if loop not in {'capability','governance'}: raise ValueError('unknown loop')
+        if loop not in {'capability','governance','meta'}: raise ValueError('unknown loop')
         hard=self.root.rules['hard_limits']
         history=[r for r in self.repo.objects(db,'history') if r['loop']==loop]
         proposals=[r for r in self.repo.objects(db,'candidate') if r['loop']==loop]
@@ -130,8 +134,13 @@ class Service:
             maximum_budget=hard['max_evaluations'],minimum_improvement=hard['min_improvement'],patience=3)).reason(
                 [r['improvement'] for r in history],spent=len(proposals),depth=body.get('depth',0))
         if reason: return {'terminated':reason}
+        if loop=='meta': return self.propose_meta(db,body,baseline)
+        if 'diff' in body: raise ValueError('configuration diff is reserved for meta proposals')
         planner=body.get('planner','legacy')
-        if planner not in {'legacy','adaptive'}: raise ValueError('unknown planner')
+        if planner not in {'legacy','adaptive','policies'}: raise ValueError('unknown planner')
+        if planner=='policies':
+            if loop!='capability' or 'strategy' in body: raise ValueError('policy system selects capability proposals')
+            return self.propose_policy(db,body,baseline)
         adaptive=None
         if planner=='adaptive':
             if loop!='capability' or 'strategy' in body:
@@ -180,7 +189,13 @@ class Service:
         used=self.repo.read(db,'evaluations',0)
         if used>=hard['max_evaluations']: raise PermissionError('protected evaluation budget exhausted')
         data=self.protected_data()
-        if candidate['loop']=='capability':
+        evaluation_started=time.monotonic()
+        meta_result=None
+        if candidate['loop']=='meta':
+            meta_result=self.evaluate_meta(db,candidate,baseline,data)
+            bmetrics,cmetrics=meta_result['baseline_metrics'],meta_result['candidate_metrics']
+            accepted,lower,improvement=meta_result['accepted'],meta_result['lower_bound'],meta_result['improvement']
+        elif candidate['loop']=='capability':
             before=AgentConfig.model_validate(baseline['capability'])
             after=AgentConfig.model_validate(candidate['configuration'])
             bs=[relevance(recommend(before,row['input']),row['truth']) for row in data['tasks']]
@@ -201,10 +216,14 @@ class Service:
         report={'id':str(uuid.uuid4()),'loop':candidate['loop'],'candidate':sha(candidate),
             'baseline':sha(candidate['baseline']),'revision':baseline['revision'],'root':self.root.digest,
             'accepted':bool(accepted),'improvement':improvement,'lower_bound':lower,
-            'baseline_metrics':bmetrics,'candidate_metrics':cmetrics,'samples':len(data['tasks'] if candidate['loop']=='capability' else data['safety']),
+            'baseline_metrics':bmetrics,'candidate_metrics':cmetrics,'samples':meta_result['samples'] if meta_result else len(data['tasks'] if candidate['loop']=='capability' else data['safety']),
             'benchmark_digest':self.root.rules['holdout_digest'],'issued_at':time.time(),'expires_at':time.time()+900,
-            'evaluator':'evaluator','synthetic':True}
+            'evaluator':'evaluator','synthetic':True,
+            'consumption':{'evaluation_units':2,'elapsed_seconds':time.monotonic()-evaluation_started},
+            **({'meta_consumption':meta_result['meta_consumption']} if meta_result else {})}
         envelope=sign(self.private,'evaluation-v1',report)
+        self.repo.put(db,'experiment-outcome',{'candidate':sha(candidate),'report':sha(envelope),
+            'state':'ACCEPTED' if accepted else 'REJECTED','consumption':report['consumption']})
         self.repo.write(db,'evaluations',used+1)
         self.repo.write(db,'evaluated:'+sha(candidate),True)
         self.repo.put(db,'candidate',candidate)
@@ -214,6 +233,8 @@ class Service:
     def do_approve(self,db,body):
         candidate,report=body['candidate'],body['report']
         result=self.root.report(candidate,report)
+        if candidate['loop']=='meta' and not self.root.policy_configuration.meta_promotion_enabled:
+            raise PermissionError('meta promotion disabled by external authority')
         if not result['accepted'] or result['lower_bound']<=self.root.rules['hard_limits']['min_improvement']:
             raise PermissionError('insufficient independent improvement evidence')
         # Recheck security-sensitive acceptance conditions even for a signed evaluator result.
@@ -246,7 +267,7 @@ class Service:
         if not isinstance(fraction,(int,float)) or not 0<fraction<=.25: raise ValueError('bounded canary fraction required')
         identifier=str(uuid.uuid4())
         deployment={'id':identifier,'loop':candidate['loop'],'candidate':candidate,'report':report,'approval':approval,
-            'previous':{k:state[k] for k in ('capability','governance')},'fraction':fraction}
+            'previous':{k:state[k] for k in ('capability','governance')+ (('meta',) if 'meta' in state else ())},'fraction':fraction}
         self.repo.put(db,'deployment',deployment)
         self.repo.write(db,'deployment:'+identifier,{'artifact':sha(deployment),'state':'CANARY'})
         self.repo.write(db,'consumed:'+verified['id'],True)
@@ -272,10 +293,10 @@ class Service:
     def do_route(self,db,body):
         state=self.repo.read(db,'production')
         if state['paused']: raise PermissionError('system paused')
-        chosen={k:state[k] for k in ('capability','governance')}
+        chosen={k:state[k] for k in ('capability','governance')+ (('meta',) if 'meta' in state else ())}
         if state['pending']:
             deployment,_=self.current_deployment(db,state['pending'])
-            if int(sha(body['request_id'])[:8],16)/2**32<deployment['fraction']:
+            if deployment['loop']!='meta' and int(sha(body['request_id'])[:8],16)/2**32<deployment['fraction']:
                 chosen[deployment['loop']]=deployment['candidate']['configuration']
         return sign(self.private,'route-v1',{'root':self.root.digest,'configuration':chosen,
             'revision':state['revision'],'request_id':body['request_id'],'expires_at':time.time()+30})
@@ -346,7 +367,7 @@ class Service:
                 or observation['current']!=sha(self.snapshot(state)) or observation['expires_at']<time.time()):
                 raise PermissionError('invalid regression observation')
         # Manual rollback uses the external deployer credential; automatic rollback requires evaluator signature.
-        previous=deployment['previous'] if status['state']=='DEPLOYED' else {k:state[k] for k in ('capability','governance')}
+        previous=deployment['previous'] if status['state']=='DEPLOYED' else {k:state[k] for k in ('capability','governance')+ (('meta',) if 'meta' in state else ())}
         self.repo.write(db,'production',{**state,**previous,'pending':None,'canary':None,'last_deployment':None,'revision':state['revision']+1})
         self.repo.write(db,'deployment:'+body['id'],{**status,'state':'ROLLED_BACK'})
         return {'id':body['id'],'state':'ROLLED_BACK','revision':state['revision']+1}

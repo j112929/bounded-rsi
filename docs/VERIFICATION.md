@@ -33,3 +33,13 @@ No external KMS/HSM, external audit anchoring, hostile-code sandbox or productio
 ## Adaptive capability strategy continuation
 
 64 tests passed. New cases cover failure-driven priority changes, observable input/output diagnosis, injection-shaped feedback, configuration-scoped history, discounted compatible outcomes, bounded retrieval deltas, no-op/duplicate suppression, pending evaluations, two-query independent improvement and poisoning that still fails the external approval gate. A measured CLI demonstration and comparison JSON record the same synthetic final score with fewer holdout queries. Existing security and legacy-flow tests passed. Container topology is unchanged; this continuation was verified through the native independent HTTP services, not a fresh container rollout.
+
+## Bounded multi-policy system
+
+88 tests passed with one existing upstream deprecation warning. Added coverage for typed contracts and version registration/discovery; deterministic/conditional-UCB routing; no causal credit from composite or unverified history; sequential/parallel/hierarchical composition; protected-diff rejection and failed-generation consumption; single resource reservation under stateful estimation; isolated policy publication, statistics and lineage; ineffective prompt rejection; old signed-candidate compatibility; meta proposal-only evaluation, protected-field/ceiling denial, separately disabled promotion and explicitly authorized reversible test promotion; historical replay as a separate non-authoritative signature domain; and reproducible positive/negative matched-budget qualification.
+
+Baseline scoring and all Meta development calibration are charged. The 512-episode fixture shows amortized efficiency improvement; a short 40-episode fixture and a tight budget do not qualify. Static/single/adaptive/meta share explicit calibration, operating and end-to-end ceilings; actual consumption and elapsed times are reported separately. The result digest excludes timing noise and freezes Meta selection before holdout.
+
+A fresh Docker image passed `python deploy/verify_isolation.py --policy-system`, including framework/source-manifest pinning across installed packages, a real policy publication, verified outcome statistics, independent meta evaluation without activation, disabled meta promotion, diagnostic replay and existing runtime/governance rollback checks. The check uses a trusted operator container and cleans up its own project. See policy-container-verification.json.
+
+No real-provider optimization, production generalization, secret synthetic fixture claim, arbitrary-code isolation, external audit anchoring or automatic production rollout is asserted. See POLICY_SYSTEM.md for scope and release gates.
