@@ -89,3 +89,7 @@ Run the disposable two-generation demonstration with `rsi harness-demo --directo
 ## Policy documentation
 
 See the [complete policy catalog](docs/policies/README.md) for all seven registered improvement policies, exact proposal algorithms, runnable examples, configuration defaults, evaluation limits and source/test links. The catalog also explains routing, bounded meta optimization, governance thresholds and external rule ownership.
+
+## Research and contributions
+
+Run the reproducible routing sensitivity matrix to compare four policy-selection approaches under shared resource ceilings. The report includes settings where adaptation brought no benefit, plus the measured Harness tradeoffs. [Benchmark protocol](benchmarks/README.md) · [Technical report](docs/TECHNICAL_REPORT.md) · [Contributing](CONTRIBUTING.md)
