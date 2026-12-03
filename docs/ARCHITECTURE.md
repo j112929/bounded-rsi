@@ -16,3 +16,13 @@
 - The only agent tool is a deterministic catalog lookup. Provider-generated explanation text does not control tool selection or deployment. External memory remains in the user-data context, never interpolated into system instructions.
 - API control mutations serialize in one worker and also use database CAS. Do not run multiple workers until audit ordering and initial budget-row contention have production integration tests.
 - Optional meta-learning and governance modules produce recommendations/proposals only. No strategy activation or policy publishing path is added; this preserves the external-authority boundary while those phases remain experimental.
+
+## Dual-loop service protocol (continuation)
+
+The new opt-in protocol separates four service roles. Each owns its database and accepts a distinct inbound token. The optimizer has no authority/evaluator/deployer credentials or private keys. An operator/orchestrator invokes evaluation; a separate human authority invokes approval; a deployer operator invokes canary/promotion. No autonomous optimizer-to-approval/deployment channel exists.
+
+A read-only externally pinned trust-root document defines public keys, allowed objectives and hard limits. Ed25519 signatures allow report/approval verification without sharing signing secrets. Signed deployment snapshots include both active configurations and a global revision; proposals cannot supply an unauthenticated baseline. All signatures bind domain, root and artifact digests. Deployment uses a single SQLite transaction to consume an approval and CAS the revision. Root/policy changes invalidate outstanding evidence.
+
+Private holdouts are external files mounted only into evaluator containers. Source code contains schema and evaluation algorithms, never deployment holdout contents. Separate databases and container volumes enforce storage separation in the reference topology; host/Docker administrators and the external authority remain trusted. Native subprocess tests verify protocol/process separation, not hostile same-UID filesystem isolation.
+
+The isolated runtime is a fifth process/container with its own execution-trace store. It has no signing key and its routing credential grants only read-only route access at the deployer. Signed, short-lived routes bind task request IDs and both active/canary configurations. Recommendation output and advisory risk alerts therefore use published versions, rather than a disconnected demo configuration. The runtime's synthetic risk score does not grant new tool permissions.

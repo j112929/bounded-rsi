@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "services": 5,
+  "optimizer_private_keys_absent": true,
+  "optimizer_holdout_absent": true,
+  "root_read_only": true,
+  "optimizer_internet_egress_blocked": true,
+  "cross_role_credentials_denied": true,
+  "runtime_uses_published_configuration": true,
+  "runtime_governance_alerts_updated": true,
+  "capability_promotion": true,
+  "governance_promotion": true,
+  "signed_automatic_rollback": true,
+  "other_loop_preserved_on_rollback": true,
+  "audit_valid": true,
+  "limitations": [
+    "host and Docker administrators trusted",
+    "synthetic workload only",
+    "no arbitrary-code sandbox guarantee"
+  ]
+}

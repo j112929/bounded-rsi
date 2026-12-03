@@ -77,7 +77,20 @@ def main():
     run.add_argument('--policy',default='policies/constitutional_rules.yaml')
     init = commands.add_parser('init')
     init.add_argument('--database',default=os.getenv('DATABASE_URL','sqlite:///rsi.db'))
+    provision = commands.add_parser('provision-isolated')
+    provision.add_argument('--directory',required=True)
+    dual = commands.add_parser('dual-loop-demo')
+    dual.add_argument('--directory',required=True)
+    dual.add_argument('--simulate-external-authority',action='store_true',required=True)
     args = parser.parse_args()
+    if args.command == 'dual-loop-demo':
+        from bounded_rsi.isolated.demo import run as run_dual
+        print(json.dumps(run_dual(args.directory),indent=2))
+        return
+    if args.command == 'provision-isolated':
+        from bounded_rsi.isolated.bootstrap import provision as prepare
+        print(json.dumps(prepare(args.directory),indent=2))
+        return
     if args.command == 'demo':
         database = args.database or f'sqlite:///demo-{secrets.token_hex(4)}.db'
         print(json.dumps(asyncio.run(demo(database,Path(args.policy),args.iterations)),indent=2))

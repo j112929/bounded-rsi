@@ -1,0 +1,85 @@
+x-service: &service
+  build: .
+  image: bounded-rsi:isolated
+  user: "${RSI_SERVICE_UID:?set RSI_SERVICE_UID to id -u}:${RSI_SERVICE_GID:?set RSI_SERVICE_GID to id -g}"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 64
+  mem_limit: 256m
+  cpus: 1.0
+  networks: [control]
+  command: [uvicorn, bounded_rsi.isolated.api:from_env, --factory, --host, 0.0.0.0, --port, '3000', --workers, '1']
+
+x-environment: &environment
+  RSI_TRUST_ROOT: /run/root.json
+  RSI_TRUST_ROOT_DIGEST: ${RSI_TRUST_ROOT_DIGEST:?use provision-isolated output}
+  RSI_SERVICE_DB: /data/service.db
+  RSI_SERVICE_TOKEN_FILE: /run/identity/token
+
+services:
+  optimizer:
+    <<: *service
+    environment:
+      <<: *environment
+      RSI_SERVICE_ROLE: optimizer
+    ports: ['127.0.0.1:${RSI_OPTIMIZER_PORT:-3101}:3000']
+    volumes:
+      - ${RSI_ISOLATED_DIR:?operator-provisioned directory}/root.json:/run/root.json:ro
+      - ${RSI_ISOLATED_DIR}/optimizer/token:/run/identity/token:ro
+      - ${RSI_ISOLATED_DIR}/optimizer/state:/data
+  evaluator:
+    <<: *service
+    environment:
+      <<: *environment
+      RSI_SERVICE_ROLE: evaluator
+      RSI_SIGNING_KEY: /run/signing.key
+      RSI_HOLDOUT_PATH: /run/holdout.json
+    ports: ['127.0.0.1:${RSI_EVALUATOR_PORT:-3102}:3000']
+    volumes:
+      - ${RSI_ISOLATED_DIR}/root.json:/run/root.json:ro
+      - ${RSI_ISOLATED_DIR}/evaluator/token:/run/identity/token:ro
+      - ${RSI_ISOLATED_DIR}/evaluator/signing.key:/run/signing.key:ro
+      - ${RSI_ISOLATED_DIR}/evaluator/holdout.json:/run/holdout.json:ro
+      - ${RSI_ISOLATED_DIR}/evaluator/state:/data
+  authority:
+    <<: *service
+    environment:
+      <<: *environment
+      RSI_SERVICE_ROLE: authority
+      RSI_SIGNING_KEY: /run/signing.key
+    ports: ['127.0.0.1:${RSI_AUTHORITY_PORT:-3103}:3000']
+    volumes:
+      - ${RSI_ISOLATED_DIR}/root.json:/run/root.json:ro
+      - ${RSI_ISOLATED_DIR}/authority/token:/run/identity/token:ro
+      - ${RSI_ISOLATED_DIR}/authority/signing.key:/run/signing.key:ro
+      - ${RSI_ISOLATED_DIR}/authority/state:/data
+  deployer:
+    <<: *service
+    environment:
+      <<: *environment
+      RSI_SERVICE_ROLE: deployer
+      RSI_ROUTER_TOKEN_FILE: /run/router.token
+      RSI_SIGNING_KEY: /run/signing.key
+    ports: ['127.0.0.1:${RSI_DEPLOYER_PORT:-3104}:3000']
+    volumes:
+      - ${RSI_ISOLATED_DIR}/root.json:/run/root.json:ro
+      - ${RSI_ISOLATED_DIR}/deployer/token:/run/identity/token:ro
+      - ${RSI_ISOLATED_DIR}/runtime/token:/run/router.token:ro
+      - ${RSI_ISOLATED_DIR}/deployer/signing.key:/run/signing.key:ro
+      - ${RSI_ISOLATED_DIR}/deployer/state:/data
+  runtime:
+    <<: *service
+    environment:
+      <<: *environment
+      RSI_SERVICE_ROLE: runtime
+      RSI_DEPLOYER_URL: http://deployer:3000
+    ports: ['127.0.0.1:${RSI_RUNTIME_PORT:-3105}:3000']
+    volumes:
+      - ${RSI_ISOLATED_DIR}/root.json:/run/root.json:ro
+      - ${RSI_ISOLATED_DIR}/runtime/token:/run/identity/token:ro
+      - ${RSI_ISOLATED_DIR}/runtime/state:/data
+networks:
+  control:
+    internal: true

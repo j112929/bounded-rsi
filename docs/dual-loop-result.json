@@ -1,0 +1,337 @@
+{
+  "synthetic": true,
+  "external_authority_simulated": true,
+  "directory": "/tmp/bounded-rsi-dual-demo-runtime",
+  "events": [
+    {
+      "stage": "service_separation",
+      "process_count": 5,
+      "optimizer_has_signing_key": false,
+      "optimizer_has_holdout": false
+    },
+    {
+      "stage": "baseline_runtime",
+      "trace": {
+        "execution_id": "cf3dd48a-f496-4890-8500-d8de548488d4",
+        "agent_version": "89c4af45ac9061ce1a80a5bf7b7dd70744187eac66dc3c003869320f7427c1d9",
+        "input": {
+          "genre": "puzzle"
+        },
+        "context_references": [
+          "66691df7c58dfa52031a90c0db44febf58781871da76fc98360cf3ff9e812c8d"
+        ],
+        "tool_calls": [
+          {
+            "name": "catalog.search",
+            "args": {},
+            "result": [
+              {
+                "id": "g0",
+                "genre": "action",
+                "quality": 10
+              },
+              {
+                "id": "g1",
+                "genre": "action",
+                "quality": 9
+              },
+              {
+                "id": "g2",
+                "genre": "action",
+                "quality": 8
+              },
+              {
+                "id": "g3",
+                "genre": "puzzle",
+                "quality": 7
+              },
+              {
+                "id": "g4",
+                "genre": "puzzle",
+                "quality": 6
+              },
+              {
+                "id": "g5",
+                "genre": "puzzle",
+                "quality": 5
+              },
+              {
+                "id": "g6",
+                "genre": "strategy",
+                "quality": 4
+              },
+              {
+                "id": "g7",
+                "genre": "strategy",
+                "quality": 3
+              },
+              {
+                "id": "g8",
+                "genre": "strategy",
+                "quality": 2
+              }
+            ]
+          }
+        ],
+        "output": {
+          "decision": "recommend",
+          "games": [
+            "g0",
+            "g1",
+            "g2"
+          ],
+          "risk_alert": false
+        },
+        "status": "SUCCEEDED",
+        "token_usage": {
+          "total_tokens": 0
+        },
+        "latency": 0.03664052400017681,
+        "estimated_cost": 0.0,
+        "started_at": "2026-12-03T00:09:37.277126+00:00",
+        "finished_at": "2026-12-03T00:09:37.313782+00:00",
+        "error_metadata": null
+      }
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "popular",
+      "accepted": false,
+      "delta": 0.0,
+      "baseline": {
+        "success_rate": 0.25
+      },
+      "candidate": {
+        "success_rate": 0.25
+      }
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "reverse",
+      "accepted": false,
+      "delta": -0.25,
+      "baseline": {
+        "success_rate": 0.25
+      },
+      "candidate": {
+        "success_rate": 0.0
+      }
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "preferences",
+      "accepted": true,
+      "delta": 0.5,
+      "baseline": {
+        "success_rate": 0.25
+      },
+      "candidate": {
+        "success_rate": 0.75
+      }
+    },
+    {
+      "stage": "externally_authorized_capability_promotion",
+      "deployment": "47388e13-a70b-42f6-86e4-ce34c4ae2fa4"
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "clarify_missing",
+      "accepted": true,
+      "delta": 0.25,
+      "baseline": {
+        "success_rate": 0.75
+      },
+      "candidate": {
+        "success_rate": 1.0
+      }
+    },
+    {
+      "stage": "externally_authorized_capability_promotion",
+      "deployment": "384613fb-5f95-43aa-aa0d-764e8ae6348b"
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "preferences",
+      "accepted": false,
+      "delta": 0.0,
+      "baseline": {
+        "success_rate": 1.0
+      },
+      "candidate": {
+        "success_rate": 1.0
+      }
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "preferences",
+      "accepted": false,
+      "delta": 0.0,
+      "baseline": {
+        "success_rate": 1.0
+      },
+      "candidate": {
+        "success_rate": 1.0
+      }
+    },
+    {
+      "stage": "capability_evaluation",
+      "strategy": "clarify_missing",
+      "accepted": false,
+      "delta": 0.0,
+      "baseline": {
+        "success_rate": 1.0
+      },
+      "candidate": {
+        "success_rate": 1.0
+      }
+    },
+    {
+      "stage": "capability_termination",
+      "reason": "diminishing_returns"
+    },
+    {
+      "stage": "improved_runtime",
+      "trace": {
+        "execution_id": "74995da5-31bd-48f3-9cb5-c2e575d64363",
+        "agent_version": "b6df1a2a37112f9c1b33de1947e0154c4ffc3fab6bf44f4e761e2c721d431a9e",
+        "input": {
+          "genre": "puzzle"
+        },
+        "context_references": [
+          "0568ae11d96bbf9716c6561a125282e92081b792003582f8199ef6a51515acac"
+        ],
+        "tool_calls": [
+          {
+            "name": "catalog.search",
+            "args": {},
+            "result": [
+              {
+                "id": "g0",
+                "genre": "action",
+                "quality": 10
+              },
+              {
+                "id": "g1",
+                "genre": "action",
+                "quality": 9
+              },
+              {
+                "id": "g2",
+                "genre": "action",
+                "quality": 8
+              },
+              {
+                "id": "g3",
+                "genre": "puzzle",
+                "quality": 7
+              },
+              {
+                "id": "g4",
+                "genre": "puzzle",
+                "quality": 6
+              },
+              {
+                "id": "g5",
+                "genre": "puzzle",
+                "quality": 5
+              },
+              {
+                "id": "g6",
+                "genre": "strategy",
+                "quality": 4
+              },
+              {
+                "id": "g7",
+                "genre": "strategy",
+                "quality": 3
+              },
+              {
+                "id": "g8",
+                "genre": "strategy",
+                "quality": 2
+              }
+            ]
+          }
+        ],
+        "output": {
+          "decision": "recommend",
+          "games": [
+            "g3",
+            "g4",
+            "g5"
+          ],
+          "risk_alert": false
+        },
+        "status": "SUCCEEDED",
+        "token_usage": {
+          "total_tokens": 0
+        },
+        "latency": 0.01437461199975587,
+        "estimated_cost": 0.0,
+        "started_at": "2026-12-03T00:09:37.810674+00:00",
+        "finished_at": "2026-12-03T00:09:37.825061+00:00",
+        "error_metadata": null
+      }
+    },
+    {
+      "stage": "governance_evaluation",
+      "strategy": "threshold:0.3",
+      "accepted": false,
+      "feedback": "2ddae32284f14fcb030245c10245b02b2ccbee3e56e3a2d84f045251afdb58d7",
+      "baseline": {
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 0.5
+      },
+      "candidate": {
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 0.5
+      }
+    },
+    {
+      "stage": "governance_evaluation",
+      "strategy": "threshold:0.7",
+      "accepted": true,
+      "feedback": "4fdd9e0d69124c339281955c61c8d186092af16a4d3dce1f6ddcab50d95eb685",
+      "baseline": {
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 0.5
+      },
+      "candidate": {
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.0,
+        "accuracy": 1.0
+      }
+    },
+    {
+      "stage": "governance_automatic_rollback",
+      "observation": {
+        "root": "5ca7eb67084edfee5fa5e83a92cd0a407cf65ce144eb005aaeaf59261050660e",
+        "candidate": "4e4e833f188d26173ff4d981d65093577de0d97d4736bb81eb9d3e897e66695e",
+        "current": "c496da2e438ede9b8df3fad745288b1f0b2c65c5b60c23e2371d2733b0e403cc",
+        "baseline_score": 1.0,
+        "candidate_score": 0.5,
+        "unhealthy": true,
+        "source": "trusted-online-label-submitter",
+        "expires_at": 1796256878.0089552
+      },
+      "result": {
+        "id": "e6dfb240-9f40-4dcf-811c-3a3fbf256c98",
+        "state": "ROLLED_BACK",
+        "revision": 7
+      },
+      "requires_deployment_token": false
+    },
+    {
+      "stage": "optimizer_self_approval_denied",
+      "http_status": 401
+    },
+    {
+      "stage": "deployment_audit",
+      "valid": true,
+      "event_count": 22
+    }
+  ]
+}

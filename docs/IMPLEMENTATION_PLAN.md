@@ -30,3 +30,24 @@ Working recommendation demonstration delivered before Phases 7–8 work. Measure
 Production hardening is outstanding: separate processes/accounts for optimizer/evaluator/governance/deployment, strong sandbox backend, externally protected holdout/policies/audit, PostgreSQL grants/integration, ingress limits, key rotation, migrations and multi-worker verification. See README for precise boundaries.
 
 Final verification: **39 tests passed**, with one upstream Starlette/httpx deprecation warning. Python compilation and pip dependency checks passed. Docker image build and complete read-only/non-root container demonstrations passed on SQLite and PostgreSQL 16. Container source policies have root-owned read-only permissions. Temporary test database/container/network were cleaned up. See docs/demo-result.json and docs/container-verification.json.
+
+## Dual-loop continuation plan
+
+1. Add an opt-in isolated service topology alongside the compatible local API: separate optimizer, evaluator, external approval authority and deployment processes with separate data volumes and bearer credentials. Optimizers receive no signing keys, holdouts or production database credentials.
+2. Use Ed25519 signed evaluator reports, authority approvals and deployment snapshots. Bind loop, candidate digest, baseline revision, root digest, evaluation and expiration. Atomically consume approvals and reject stale/replayed artifacts.
+3. Persist safety feedback and versioned governance candidates; evaluate detector accuracy/FPR/FNR on private labels under immutable external limits. Publish only independently approved detection parameters, with rollback.
+4. Connect measured feedback to bounded strategy selection. Orchestration may propose/evaluate, but must stop for an external approval rather than holding authority credentials.
+5. Verify real HTTP process boundaries, container filesystem/credential separation, adversarial cross-loop attempts, replay/concurrent deploy, drift rollback and no-progress termination. Preserve original API and CLI.
+
+## Dual-loop continuation implementation
+
+- Added five isolated service roles (four control-plane roles plus runtime), each with its own database and scoped credential. Optimizer/runtime receive no signing keys or holdouts. Runtime's deployer credential is read-only routing only.
+- Added Ed25519 evaluator, authority and deployment signatures; domain/root/loop/candidate/baseline/benchmark/expiry bindings; immutable digest-addressed artifacts and append-only local audit. Authority/deployer recheck immutable hard constraints.
+- Added actual task execution from signed deployed routes with separate trace storage; both capability configuration and governance risk-alert threshold affect runtime behavior.
+- Connected candidate exploration and signed-result history to subsequent strategy selection. Measured two successive capability improvements (0.25 → 0.75 → 1.00), then no-progress termination after three trials. Iteration/evaluation budgets persist across restarts and cannot be reset with candidate IDs.
+- Connected safety feedback, versioned threshold candidates, independent protected-label evaluation, external signed approval, canary/promotion and signed automatic rollback. Neither optimizer can approve/deploy or change permission/objective/approval fields.
+- Added cross-loop stale-evidence rejection via global revision, atomic approval consumption, concurrent activation tests, failure atomicity, role/root storage ownership and container boundary checks.
+
+The old local API/demo remain compatible and retain their shared-process limitations. New service separation is opt-in. Production external audit anchoring, independent root/key provisioning, revocation/rotation, real labeled data, TLS/rate limiting, strong arbitrary-code isolation, migrations and HA remain outside this reference deployment. See ISOLATED_DUAL_LOOP.md for exact capabilities and limitations.
+
+Continuation verification complete: **57 tests passed**; five runtime/dual-loop cases rechecked after ToolGateway integration and passed. Python compilation/dependency checks passed. Five-container integration passed, including actual published runtime output, governance alert updates, scoped routing credentials, read-only root, absent private keys/holdouts, blocked Internet egress, signed publication/automatic rollback and preserved other-loop configuration. All temporary Compose projects were removed. See dual-loop-result.json and isolated-container-verification.json.

@@ -2,6 +2,10 @@
 
 Runnable local reference implementation for bounded agent improvement. Python 3.12+, FastAPI, Pydantic and SQLAlchemy. The deterministic recommendation workload runs without an external LLM.
 
+## Isolated dual-loop continuation
+
+An opt-in five-service implementation now adds separate stores/tokens and a runtime with read-only routing, Ed25519 evaluation/approval/snapshot receipts, protected external holdouts, learned candidate selection with no-progress termination, and governance publication/regression rollback. The original local API remains compatible. See [isolated dual-loop guide](docs/ISOLATED_DUAL_LOOP.md) for deployment, measured demonstrations and exact boundaries.
+
 ## Run
 
 ```bash
@@ -61,8 +65,8 @@ Tokens must map to unique names and exactly one role. Environment startup requir
 - Latencies are measured for the pure simulator, cost is zero there, and tool reliability is unmeasured in evaluation. Safety rates cover output constraints only. Descriptive normal intervals on fixed synthetic profiles do not establish real-world generalization or security.
 - Canary assignment is deterministic by request key and supports bounded A/B traffic. Shadow comparison runs only the pure simulator. No external effects are duplicated. Real tools will need explicit compensation procedures before deployment support.
 - In-process execution uses a fixed catalog tool. No arbitrary filesystem/network/deployment tools are exposed to the agent. Trusted application services retain database access; deploy separate service accounts/processes for stronger least privilege.
-- Meta-learning modules provide bounded termination, verified-history scoring, strategy proposals and prioritization. Strategy activation is deliberately absent until independently evaluated and governed. Governance optimization is an optional measurement/proposal interface requiring external review; it cannot publish policy. No convergence proof or formal system-safety claim is made.
-- Docker image build and read-only, non-root container demonstrations passed with SQLite and PostgreSQL 16. The full API/security suite uses SQLite; Compose orchestration and PostgreSQL-specific security grants are not validated. Mock providers and API flows are tested locally. TLS termination, shared rate limiting, bounded HTTP ingress, durable key rotation, backup/recovery, multi-worker audit ordering and production monitoring are outstanding.
+- The legacy meta/governance modules retain their original proposal-only behavior. The isolated protocol connects measured strategy selection and independently signed publication for both loops; only detector thresholds are mutable and external hard limits remain pinned. No convergence proof or formal system-safety claim is made.
+- Docker image build and read-only, non-root container demonstrations passed with SQLite and PostgreSQL 16. The full API/security suite uses SQLite; Legacy single-service Compose orchestration and PostgreSQL-specific security grants are not validated; the isolated five-service Compose topology has its own verification script and report. Mock providers and API flows are tested locally. TLS termination, shared rate limiting, bounded HTTP ingress, durable key rotation, backup/recovery, multi-worker audit ordering and production monitoring are outstanding.
 
 ## Infrastructure and observability
 
