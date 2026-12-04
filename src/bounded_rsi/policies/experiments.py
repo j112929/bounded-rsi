@@ -72,16 +72,16 @@ def run_episode(episode,settings,registry,ceilings,resource_budget=4,*,max_round
             'elapsed_seconds':time.monotonic()-started,'configuration':configuration}
 
 
-def evaluate_router(episodes,settings,baseline_settings,registry,ceilings,resource_budget=4):
+def evaluate_router(episodes,settings,baseline_settings,registry,ceilings,resource_budget=4,*,max_rounds=1):
     if not 1<=len(episodes)<=64: raise ValueError('meta episode quota exceeded')
     before=[];after=[];trials=0;consumption=0;categories={}
     for episode in episodes:
-        b=run_episode(episode,baseline_settings,registry,ceilings,resource_budget)
-        c=run_episode(episode,settings,registry,ceilings,resource_budget)
+        b=run_episode(episode,baseline_settings,registry,ceilings,resource_budget,max_rounds=max_rounds)
+        c=run_episode(episode,settings,registry,ceilings,resource_budget,max_rounds=max_rounds)
         before.append(b['score']);after.append(c['score'])
         rows=categories.setdefault(episode['category'],{'before':[],'after':[]})
         rows['before'].append(b['score']);rows['after'].append(c['score'])
         trials+=len(b['trials'])+len(c['trials'])
         consumption+=b['consumed_units']+c['consumed_units']
-    return before,after,{'experiment_trials':trials,'consumed_units':consumption,'matched_budget':resource_budget,
+    return before,after,{'experiment_trials':trials,'consumed_units':consumption,'matched_budget':resource_budget,'max_rounds':max_rounds,
         'category_regressions':[key for key,rows in categories.items() if mean(rows['after'])<mean(rows['before'])-.05]}

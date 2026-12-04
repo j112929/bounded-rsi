@@ -244,7 +244,13 @@ class Service(HarnessServicesMixin,PolicyServicesMixin):
         if native_scores is not None:
             from bounded_rsi.verified.service_evidence import evidence_for
             report['consumption']['evaluation_units']=3
-            evidence=evidence_for(self.root,candidate,baseline,native_scores,report['consumption'])
+            import platform
+            execution={'candidate':sha(candidate),'evaluation_id':report['id'],'revision':baseline['revision'],
+                'samples':report['samples'],'scored_rows':3*report['samples'],'consumption':report['consumption'],
+                'observed_runtime':{'python':platform.python_version(),'machine':platform.machine(),'system':platform.system()},
+                'intervals':{'B0':original_comparison['confidence_interval_95'],'Bt':comparison['confidence_interval_95']}}
+            evidence=evidence_for(self.root,candidate,baseline,native_scores,report['consumption'],execution)
+            self.repo.put(db,'verified-native-execution',execution)
             report['verified_native']=evidence
             for manifest in evidence['manifests']:
                 identifier=self.repo.put(db,'verified-baseline',manifest)

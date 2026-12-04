@@ -114,7 +114,7 @@ class PolicyServicesMixin:
         if spent+reserve>config.ceilings.max_meta_trials: raise PermissionError('independent meta budget exhausted')
         from bounded_rsi.policies.experiments import evaluate_router
         before,after,consumption=evaluate_router(episodes,candidate['configuration'],baseline['meta'],registry,
-            config.ceilings,config.meta_resource_budget)
+            config.ceilings,config.meta_resource_budget,max_rounds=config.meta_max_rounds)
         self.repo.write(db,'meta-trial-units',spent+consumption['consumed_units'])
         comparison=ExperimentComparator().compare(before,after,self.root.rules['hard_limits']['min_improvement'])
         return {'baseline_metrics':{'success_rate':mean(before)},'candidate_metrics':{'success_rate':mean(after)},
@@ -135,6 +135,7 @@ class PolicyServicesMixin:
             'input_digest':sha(body['traces']),'outputs':outputs,'authoritative_for_promotion':False,
             'consumption':{'replay_calls':1,'records':len(outputs)}})
         self.repo.write(db,'historical-replay-calls',used+1)
+        self.repo.put(db,'candidate',candidate)
         self.repo.put(db,'historical-replay',receipt)
         from bounded_rsi.verified.experience import record_experience
         record_experience(self.repo,db,'replay',candidate,receipt,None)

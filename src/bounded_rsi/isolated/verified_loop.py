@@ -2,44 +2,80 @@
 import argparse
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+import os
+from itertools import islice
+from uuid import uuid4
 
 from .bootstrap import provision
 from .local import LocalCluster
 from .protocol import sha
 
 
-def run_verified_loop(cluster, strategies, *, max_rounds, approve):
+def run_verified_loop(cluster, strategies, *, max_rounds, approve, checkpoint=None):
+    """Resume an operator-owned journal with one writer per checkpoint."""
     if type(max_rounds) is not int or not 1 <= max_rounds <= 10:
         raise ValueError("verified loop requires a round limit between 1 and 10")
-    snapshot = cluster.snapshot()
-    events = []
-    for index, strategy in enumerate(strategies):
-        if index >= max_rounds:
-            break
-        proposal = cluster.call("optimizer", "propose", {
-            "loop": "capability", "baseline": snapshot, "strategy": strategy,
+    strategies = list(islice(strategies, max_rounds))
+    path = Path(checkpoint) if checkpoint is not None else None
+    if path is not None and path.exists():
+        state = json.loads(path.read_text())
+        if (state["strategies"] != strategies or state["max_rounds"] != max_rounds
+                or state["snapshot"]["payload"]["root"] != cluster.snapshot()["payload"]["root"]):
+            raise PermissionError("checkpoint belongs to another workflow")
+    else:
+        state = {"id": uuid4().hex, "strategies": strategies, "max_rounds": max_rounds,
+                 "snapshot": cluster.snapshot(), "events": [], "approval": None}
+
+    def save():
+        if path is None:
+            return
+        with NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
+            json.dump(state, stream, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(stream.name, path)
+
+    save()
+    for index in range(len(state["events"]), len(strategies)):
+        def call(role, action, body):
+            return cluster.call(role, action, body, key=f'{state["id"]}:{index}:{action}')
+
+        proposal = call("optimizer", "propose", {
+            "loop": "capability", "baseline": state["snapshot"], "strategy": strategies[index],
         })
         if "candidate" not in proposal:
-            return {"events": events, "stop_reason": proposal.get("terminated", "proposal_unavailable")}
+            return {"events": state["events"], "stop_reason": proposal.get("terminated", "proposal_unavailable")}
         candidate = proposal["candidate"]
-        report = cluster.evaluate(candidate)
+        report = call("evaluator", "evaluate", {"candidate": candidate})
         evidence = report["payload"].get("verified_native")
         if evidence is None:
             raise PermissionError("verified capability evidence is required")
-        cluster.call("optimizer", "record", {"candidate": candidate, "report": report})
+        call("optimizer", "record", {"candidate": candidate, "report": report})
         event = {"revision": evidence["revision"], "baseline_refs": evidence["baseline_refs"],
                  "artifact_digest": evidence["artifact_digest"], "changes": evidence["changes"],
                  "accepted": report["payload"]["accepted"]}
-        events.append(event)
         if event["accepted"]:
-            approval = approve(candidate, report)
-            if approval is None:
-                return {"events": events, "stop_reason": "approval_required"}
-            deployment = cluster.deploy(candidate, report, approval)
+            if state["approval"] is None:
+                state["approval"] = approve(candidate, report)
+                if state["approval"] is None:
+                    return {"events": [*state["events"], event], "stop_reason": "approval_required"}
+                save()
+            deployment = call("deployer", "activate", {
+                "candidate": candidate, "report": report, "approval": state["approval"],
+            })
+            published = call("deployer", "promote", {"id": deployment["id"]})
             event["deployment"] = deployment["id"]
             snapshot = cluster.snapshot()
-    return {"events": events, "stop_reason": "round_limit" if len(events) == max_rounds else "strategy_space_exhausted"}
+            if (snapshot["payload"]["revision"] != published["revision"]
+                    or sha(snapshot["payload"]["capability"]) != evidence["artifact_digest"]):
+                raise PermissionError("published revision is no longer current")
+            state["snapshot"] = snapshot
+        state["events"].append(event)
+        state["approval"] = None
+        save()
+    reason = "round_limit" if len(state["events"]) == max_rounds else "strategy_space_exhausted"
+    return {"events": state["events"], "stop_reason": reason}
 
 
 def main():

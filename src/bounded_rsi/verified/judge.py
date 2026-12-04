@@ -1,5 +1,9 @@
 """Run a trusted verifier image against inert declarative input."""
 import json
+import os
+import selectors
+import time
+from tempfile import TemporaryFile
 from pathlib import Path
 import re
 import subprocess
@@ -11,6 +15,37 @@ from pydantic import BaseModel, ConfigDict, FiniteFloat
 from bounded_rsi.isolated.protocol import canonical, sha
 from .baseline import Cohort, Digest
 from .integrity import IntegrityGuard, file_digest
+
+
+def collect_output(command, request, timeout, limit=65536):
+    """Drain stdout with one shared deadline and at most limit + 1 captured bytes."""
+    deadline = time.monotonic() + timeout
+    with TemporaryFile() as stdin:
+        stdin.write(request)
+        stdin.seek(0)
+        with subprocess.Popen(command, stdin=stdin, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL) as child:
+            try:
+                data = bytearray()
+                with selectors.DefaultSelector() as selector:
+                    selector.register(child.stdout, selectors.EVENT_READ)
+                    while True:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0 or not selector.select(remaining):
+                            raise subprocess.TimeoutExpired(command, timeout)
+                        block = os.read(child.stdout.fileno(), min(8192, limit+1-len(data)))
+                        if not block:
+                            break
+                        data.extend(block)
+                        if len(data) > limit:
+                            raise ValueError("judge output exceeds protocol limit")
+                code = child.wait(timeout=max(0, deadline-time.monotonic()))
+                if code:
+                    raise subprocess.CalledProcessError(code, command)
+                return bytes(data)
+            finally:
+                if child.poll() is None:
+                    child.kill()
 
 
 class JudgeResult(BaseModel):
@@ -55,17 +90,15 @@ class CleanImageJudge:
             "--mount", f"type=bind,src={self.dataset},dst=/judge/dataset.json,readonly", self.image,
         ]
         try:
-            completed = subprocess.run(command, input=request, capture_output=True,
-                                       check=True, timeout=self.timeout)
-        except (OSError, subprocess.SubprocessError) as exc:
-            subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=10, check=False)
+            output = collect_output(command, request, self.timeout)
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=10, check=False)
             raise RuntimeError("clean judge execution failed") from exc
         if (not self.guard.check(candidate, "post")["passed"]
                 or file_digest(self.dataset) != cohort.dataset_hash):
             raise PermissionError("judge inputs changed during execution")
-        if len(completed.stdout) > 65536:
-            raise ValueError("judge output exceeds protocol limit")
-        result = JudgeResult.model_validate_json(completed.stdout)
+        result = JudgeResult.model_validate_json(output)
         expected_environment = sha({"image": self.image, "cpus": 1, "memory_mib": 256,
                                     "network": "none", "hardware_profile": cohort.hardware_profile})
         if result.environment_digest != cohort.environment_digest or result.environment_digest != expected_environment:

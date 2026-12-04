@@ -172,6 +172,7 @@ class TrustRoot:
             if report['accepted'] and (checked.consumed_units==0 or checked.experiment_trials==0):
                 raise PermissionError('meta improvement has no independent experiments')
             if (not isinstance(usage,dict) or usage.get('matched_budget')!=cfg.meta_resource_budget
+                or checked.max_rounds!=cfg.meta_max_rounds
                 or 'category_regressions' not in usage or usage.get('consumed_units',float('inf'))>2*report['samples']*cfg.meta_resource_budget):
                 raise PermissionError('missing or invalid independent meta resource evidence')
             if report['accepted'] and usage['category_regressions']:

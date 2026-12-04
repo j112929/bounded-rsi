@@ -15,6 +15,7 @@ class PolicySystemConfiguration(Typed):
     plugins: dict[str,dict]=Field(default_factory=dict,max_length=8)
     ceilings: PolicyCeilings=PolicyCeilings()
     initial_router: RouterConfiguration=RouterConfiguration()
+    meta_max_rounds: int=Field(default=1,ge=1,le=16)
     meta_resource_budget: int=Field(default=4,ge=2,le=16)
     generation_budget: int=Field(default=128,ge=1,le=1024)
 

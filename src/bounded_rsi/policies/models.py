@@ -75,6 +75,7 @@ class ReplayRecord(Typed):
     input: dict
 
 class MetaConsumption(Typed):
+    max_rounds: int=Field(default=1,ge=1,le=16)
     experiment_trials: int = Field(ge=0)
     consumed_units: int = Field(ge=0)
     matched_budget: int = Field(ge=1,le=16)

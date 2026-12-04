@@ -8,7 +8,7 @@ from .protocol import public_key,sha
 
 ROLES=('optimizer','evaluator','authority','deployer','runtime')
 
-def provision(destination,enable_policy_system=False,enable_meta_evaluation=False,meta_promotion_enabled=False,enable_harness=False,harness_mode='shadow',verified_native=None):
+def provision(destination,enable_policy_system=False,enable_meta_evaluation=False,meta_promotion_enabled=False,enable_harness=False,harness_mode='shadow',verified_native=None,meta_max_rounds=1):
     path=Path(destination).resolve()
     path.mkdir(mode=0o700,parents=True,exist_ok=False)
     for role in ROLES:
@@ -46,7 +46,7 @@ def provision(destination,enable_policy_system=False,enable_meta_evaluation=Fals
         from bounded_rsi.harness.fixtures import baseline_graph
         harness=HarnessSettings(enabled=enable_harness,mode=harness_mode,initial_graph=baseline_graph().model_dump(mode='json') if enable_harness else None)
         root['policy_system']=PolicySystemConfiguration(enabled=True,meta_evaluation_enabled=enable_meta_evaluation,
-            meta_promotion_enabled=meta_promotion_enabled,framework_digest=framework_digest(),
+            meta_promotion_enabled=meta_promotion_enabled,meta_max_rounds=meta_max_rounds,framework_digest=framework_digest(),
             registry=default_registry(enable_harness).manifest(),harness_optimization=harness).model_dump(mode='json')
     (path/'root.json').write_text(json.dumps(root,indent=2))
     (path/'root.json').chmod(0o444)

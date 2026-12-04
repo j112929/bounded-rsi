@@ -64,3 +64,20 @@ def test_explicit_rounds_and_transfer_split():
     heldout = [{**episode, "task_family": "clarify", "tasks": [{"input": {"genre": "unknown"}, "truth": {"genre": "unknown"}}]}]
     result = evaluate_transfer(development, heldout, holdout_digest=digest(heldout), **kwargs)
     assert result["samples"] == 1 and not result["authoritative_for_promotion"]
+
+
+def test_meta_evaluator_applies_round_limit_to_both_arms():
+    from bounded_rsi.policies.builtins import default_registry
+    from bounded_rsi.policies.engine import PolicyCeilings
+    from bounded_rsi.policies.experiments import evaluate_router
+    from bounded_rsi.policies.fixtures import episodes
+    from bounded_rsi.policies.models import RouterConfiguration
+
+    settings = RouterConfiguration(policy_order=("reflection",), width=1)
+    args = (episodes(count=1), settings, settings, default_registry(), PolicyCeilings())
+    before, after, one = evaluate_router(*args, 8, max_rounds=1)
+    assert before == after
+    improved_before, improved_after, two = evaluate_router(*args, 8, max_rounds=2)
+    assert improved_before == improved_after and improved_after[0] > after[0]
+    assert one["consumed_units"] == 6 and two["consumed_units"] == 10
+    assert two["max_rounds"] == 2
