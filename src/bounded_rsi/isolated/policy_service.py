@@ -136,4 +136,6 @@ class PolicyServicesMixin:
             'consumption':{'replay_calls':1,'records':len(outputs)}})
         self.repo.write(db,'historical-replay-calls',used+1)
         self.repo.put(db,'historical-replay',receipt)
+        from bounded_rsi.verified.experience import record_experience
+        record_experience(self.repo,db,'replay',candidate,receipt,None)
         return receipt

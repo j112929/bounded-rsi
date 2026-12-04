@@ -21,9 +21,11 @@ def historical_replay(configuration,traces):
     return [{'execution_id':row.execution_id,'output':recommend(config,row.input)} for row in records]
 
 
-def run_episode(episode,settings,registry,ceilings,resource_budget=4,single=False,static=False):
+def run_episode(episode,settings,registry,ceilings,resource_budget=4,*,max_rounds=1):
     """Compare the same episode at the same total generation+evaluation ceiling."""
     if not 1<=resource_budget<=32: raise ValueError('bounded total budget required')
+    if type(max_rounds) is not int or not 0<=max_rounds<=16:
+        raise ValueError('round limit must be between 0 and 16')
     settings=validate_settings(settings,registry,ceilings)
     configuration=AgentConfig.model_validate(episode['configuration']).model_dump(mode='json')
     started=time.monotonic()
@@ -32,7 +34,13 @@ def run_episode(episode,settings,registry,ceilings,resource_budget=4,single=Fals
     spent=1  # Baseline scoring is an actual evaluation, including the static arm.
     trials=[]
     seen=set()
-    while not static and spent+2<=resource_budget:
+    rounds=0
+    reason='round_limit'
+    while rounds<max_rounds:
+        if spent+2>resource_budget:
+            reason='resource_budget'
+            break
+        rounds+=1
         context=PolicyContext(configuration=configuration,baseline_digest=digest(configuration),
             category=episode['category'],gaps=episode['gaps'],max_candidates=min(settings.candidate_limit,ceilings.max_candidates),seed=episode.get('seed',0))
         remaining=min(ceilings.max_generation_units,resource_budget-spent-1)
@@ -40,7 +48,9 @@ def run_episode(episode,settings,registry,ceilings,resource_budget=4,single=Fals
         plan=PolicyEngine(registry,bounded).plan(context,settings,seen=seen)
         generation=plan['consumption']['generation_units']
         spent+=generation
-        if not plan['candidates'] or spent+1>resource_budget: break
+        if not plan['candidates']:
+            reason='no_candidates'
+            break
         changed=False
         for item in plan['candidates'][:settings.experiment_budget]:
             if spent+1>resource_budget: break
@@ -55,9 +65,10 @@ def run_episode(episode,settings,registry,ceilings,resource_budget=4,single=Fals
                 configuration,current=item['configuration'],score
                 changed=True
                 break
-        if not changed: break
-        if not single: break
-    return {'baseline_score':initial,'score':current,'consumed_units':spent,'trials':trials,
+        if not changed:
+            reason='no_improvement'
+            break
+    return {'baseline_score':initial,'score':current,'consumed_units':spent,'trials':trials,'rounds':rounds,'stop_reason':reason,
             'elapsed_seconds':time.monotonic()-started,'configuration':configuration}
 
 

@@ -38,7 +38,7 @@ def benchmark(seed=7,count=512,budget=4):
     }
     metrics={};series={};runs={}
     for name,(settings,static,single) in configurations.items():
-        results=[run_episode(e,settings,registry,ceilings,budget,single=single,static=static) for e in holdout]
+        results=[run_episode(e,settings,registry,ceilings,budget,max_rounds=0 if static else 16 if single else 1) for e in holdout]
         scores=[r['score'] for r in results]
         assert all(r['consumed_units']<=budget for r in results)
         series[name]=scores

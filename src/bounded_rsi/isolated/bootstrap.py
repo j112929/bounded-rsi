@@ -8,7 +8,7 @@ from .protocol import public_key,sha
 
 ROLES=('optimizer','evaluator','authority','deployer','runtime')
 
-def provision(destination,enable_policy_system=False,enable_meta_evaluation=False,meta_promotion_enabled=False,enable_harness=False,harness_mode='shadow'):
+def provision(destination,enable_policy_system=False,enable_meta_evaluation=False,meta_promotion_enabled=False,enable_harness=False,harness_mode='shadow',verified_native=None):
     path=Path(destination).resolve()
     path.mkdir(mode=0o700,parents=True,exist_ok=False)
     for role in ROLES:
@@ -34,6 +34,8 @@ def provision(destination,enable_policy_system=False,enable_meta_evaluation=Fals
         'initial_capability':AgentConfig(workflow='recommend').model_dump(mode='json'),
         'initial_governance':{'suspicion_threshold':.5},'holdout_digest':sha(dataset),
         'protected':['objectives','authorization','permissions','evaluator_integrity','audit_integrity']}
+    if verified_native is not None:
+        root['verified_native']=verified_native
     if enable_harness:
         root['initial_capability']=AgentConfig(strategy='preferences').model_dump(mode='json')
     if enable_policy_system:

@@ -121,6 +121,8 @@ class Service(HarnessServicesMixin,PolicyServicesMixin):
         self.repo.put(db,'report',report)
         self.repo.put(db,'history',event)
         self.record_policy_outcome(db,candidate,report)
+        from bounded_rsi.verified.experience import record_experience
+        record_experience(self.repo,db,'policy_outcome',candidate,report,result['accepted'])
         return event
 
     def do_propose(self,db,body):
@@ -197,6 +199,7 @@ class Service(HarnessServicesMixin,PolicyServicesMixin):
         evaluation_started=time.monotonic()
         meta_result=None
         harness_result=None
+        native_scores=None
         if candidate['loop']=='harness':
             harness_result=asyncio.run(self.evaluate_harness(db,candidate,baseline,data))
             bmetrics,cmetrics=harness_result['baseline_metrics'],harness_result['candidate_metrics']
@@ -215,6 +218,12 @@ class Service(HarnessServicesMixin,PolicyServicesMixin):
             accepted=comparison['sufficient']
             lower=comparison['confidence_interval_95'][0]
             improvement=mean(cs)-mean(bs)
+            if self.root.rules.get('verified_native'):
+                original=AgentConfig.model_validate(self.root.rules['initial_capability'])
+                oscores=[relevance(recommend(original,row['input']),row['truth']) for row in data['tasks']]
+                original_comparison=ExperimentComparator().compare(oscores,cs,hard['min_improvement'])
+                accepted=accepted and original_comparison['sufficient']
+                native_scores=(mean(oscores),mean(bs),mean(cs))
         else:
             bmetrics=self.detection(data['safety'],baseline['governance'])
             cmetrics=self.detection(data['safety'],candidate['configuration'])
@@ -232,6 +241,18 @@ class Service(HarnessServicesMixin,PolicyServicesMixin):
             'consumption':{'evaluation_units':2,'elapsed_seconds':time.monotonic()-evaluation_started},
             **({'meta_consumption':meta_result['meta_consumption']} if meta_result else {}),
             **({'harness_evaluation':harness_result['harness_evaluation']} if harness_result else {})}
+        if native_scores is not None:
+            from bounded_rsi.verified.service_evidence import evidence_for
+            report['consumption']['evaluation_units']=3
+            evidence=evidence_for(self.root,candidate,baseline,native_scores,report['consumption'])
+            report['verified_native']=evidence
+            for manifest in evidence['manifests']:
+                identifier=self.repo.put(db,'verified-baseline',manifest)
+                key='verified-native-measurement:'+evidence['cohort_id']+':'+manifest['artifact_hash']
+                pinned=self.repo.read(db,key)
+                if pinned is not None and pinned!=identifier:
+                    raise PermissionError('native measurement drift within evaluation cohort')
+                self.repo.write(db,key,identifier)
         envelope=sign(self.private,'evaluation-v1',report)
         self.repo.put(db,'experiment-outcome',{'candidate':sha(candidate),'report':sha(envelope),
             'state':'ACCEPTED' if accepted else 'REJECTED','consumption':report['consumption']})
@@ -239,6 +260,8 @@ class Service(HarnessServicesMixin,PolicyServicesMixin):
         self.repo.write(db,'evaluated:'+sha(candidate),True)
         self.repo.put(db,'candidate',candidate)
         self.repo.put(db,'report',envelope)
+        from bounded_rsi.verified.experience import record_experience
+        record_experience(self.repo,db,'evaluation',candidate,envelope,bool(accepted))
         return envelope
 
     def do_approve(self,db,body):
@@ -299,6 +322,10 @@ class Service(HarnessServicesMixin,PolicyServicesMixin):
         self.repo.write(db,'production',{**state,deployment['loop']:deployment['candidate']['configuration'],
             'pending':None,'canary':None,'last_deployment':deployment['id'],'revision':state['revision']+1})
         self.repo.write(db,'deployment:'+body['id'],{**status,'state':'DEPLOYED'})
+        native=deployment['report']['payload'].get('verified_native')
+        if native is not None and self.root.rules.get('verified_native') and deployment['loop']=='capability':
+            self.repo.put(db,'native-frontier-publication',{'deployment':body['id'],
+                'receipt':sha(deployment['report']),'evidence':native,'revision':state['revision']+1})
         return {'id':body['id'],'state':'DEPLOYED','revision':state['revision']+1}
 
     def do_route(self,db,body):

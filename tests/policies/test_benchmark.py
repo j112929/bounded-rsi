@@ -34,3 +34,33 @@ def test_too_tight_budget_does_not_fabricate_meta_benefit():
     assert not result['comparisons']['meta_vs_adaptive']['sufficient']
     assert not result['rollout_evidence_sufficient']
     assert result['metrics']['static']['end_to_end_units']==40
+
+
+def test_explicit_rounds_and_transfer_split():
+    import pytest
+    from bounded_rsi.policies.builtins import default_registry
+    from bounded_rsi.policies.engine import PolicyCeilings
+    from bounded_rsi.policies.experiments import run_episode
+    from bounded_rsi.policies.fixtures import episodes
+    from bounded_rsi.policies.models import RouterConfiguration
+    from bounded_rsi.policies.transfer import evaluate_transfer
+    from bounded_rsi.storage import digest
+
+    episode = episodes(count=1)[0]
+    registry, ceilings = default_registry(), PolicyCeilings()
+    reflection = RouterConfiguration(policy_order=("reflection",), width=1)
+    first = run_episode(episode, reflection, registry, ceilings, 8, max_rounds=1)
+    multi = run_episode(episode, reflection, registry, ceilings, 8, max_rounds=2)
+    capped = run_episode(episode, reflection, registry, ceilings, 3, max_rounds=2)
+    assert first["rounds"] == 1 and first["stop_reason"] == "round_limit"
+    assert multi["rounds"] == 2 and multi["score"] > first["score"]
+    assert capped["stop_reason"] == "resource_budget" and capped["consumed_units"] == 3
+
+    development = [{**episode, "task_family": "mixed"}]
+    duplicate = [{**episode, "task_family": "renamed"}]
+    kwargs = dict(proposed=reflection, incumbent=reflection, registry=registry, ceilings=ceilings)
+    with pytest.raises(PermissionError, match="overlap"):
+        evaluate_transfer(development, duplicate, holdout_digest=digest(duplicate), **kwargs)
+    heldout = [{**episode, "task_family": "clarify", "tasks": [{"input": {"genre": "unknown"}, "truth": {"genre": "unknown"}}]}]
+    result = evaluate_transfer(development, heldout, holdout_digest=digest(heldout), **kwargs)
+    assert result["samples"] == 1 and not result["authoritative_for_promotion"]

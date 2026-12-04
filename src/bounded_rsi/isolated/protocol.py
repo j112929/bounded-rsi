@@ -147,6 +147,9 @@ class TrustRoot:
             or report['benchmark_digest'] != self.rules['holdout_digest']
             or not all(math.isfinite(report[k]) for k in ('improvement','lower_bound','expires_at'))):
             raise PermissionError('invalid evaluation evidence')
+        if candidate['loop']=='capability' and self.rules.get('verified_native'):
+            from bounded_rsi.verified.service_evidence import verify_native_evidence
+            verify_native_evidence(self,candidate,baseline,report)
         if candidate['loop']=='harness':
             evidence=report.get('harness_evaluation')
             if not isinstance(evidence,dict) or not evidence.get('authoritative_for_promotion'):

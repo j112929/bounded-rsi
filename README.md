@@ -107,3 +107,12 @@ python benchmarks/verified-cpu/run.py \
 ```
 
 The demo uses two fixed cases and a disposable database. The Docker daemon must see the checkout's filesystem for the evaluator mount. [Reference audit, trust boundaries and schema setup](docs/architecture-gap-analysis.md)
+
+Run the opt-in verified native loop through the original five service APIs:
+
+```sh
+python -m bounded_rsi.isolated.verified_loop \
+  --source-commit "$(git rev-parse HEAD)" --simulate-external-authority
+```
+
+The disposable CPU demo evaluates two successive proposals against the original and deployed configurations. Its trusted operator simulates the separate human approval step. [2.1 integration and limits](docs/architecture-gap-analysis.md#21-native-service-path)
