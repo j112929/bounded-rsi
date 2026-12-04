@@ -93,3 +93,17 @@ See the [complete policy catalog](docs/policies/README.md) for all seven registe
 ## Research and contributions
 
 Run the reproducible routing sensitivity matrix to compare four policy-selection approaches under shared resource ceilings. The report includes settings where adaptation brought no benefit, plus the measured Harness tradeoffs. [Benchmark protocol](benchmarks/README.md) · [Technical report](docs/TECHNICAL_REPORT.md) · [Contributing](CONTRIBUTING.md)
+
+## Verified CPU experiment
+
+The additive baseline and frontier library pins evaluation cohorts and binds approved promotions to a revision. Reuse a locally built project image and run the experiment from the repository root:
+
+```sh
+docker build -t bounded-rsi:isolated .
+docker build -t bounded-rsi:verified-cpu benchmarks/verified-cpu
+python benchmarks/verified-cpu/run.py \
+  --image "$(docker image inspect --format '{{.Id}}' bounded-rsi:verified-cpu)" \
+  --source-commit "$(git rev-parse HEAD)" --simulate-external-authority
+```
+
+The demo uses two fixed cases and a disposable database. The Docker daemon must see the checkout's filesystem for the evaluator mount. [Reference audit, trust boundaries and schema setup](docs/architecture-gap-analysis.md)
